@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>싱글원 광고 성과</title>
+<meta name="claude:search" content="큐텐(Qoo10) 메타 광고 성과 대시보드. 싱글원 광고비·클릭과 QSM 실주문을 합쳐 일별 전환율, ROAS, CPA를 보여주고 제품별·캠페인별로 나눠 볼 수 있다. 네이비 사이드바와 흰 카드로 된 SaaS형 관리 화면으로, 기간을 골라 KPI·차트·표를 확인한다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 업무용 관리 화면, 차분하고 숫자가 주인공
+   IDEA: 광고 운영자가 매일 아침 여는 SaaS 리포트 콘솔
+   PICTURE: 광고비 막대 위로 QSM 광고 매출 선이 지나가는 메인 차트
+   COLOUR and TYPE: 네이비 사이드바, 흰·연회색 본문, 블루 포인트 / Noto Sans KR
+   LAYOUT: 좌측 고정 메뉴, 위 KPI 5칸, 아래 차트와 표. 좁으면 메뉴가 위로 */
+:root{color-scheme:light dark;--bg:light-dark(#F3F5F9,#0E1424);--card:light-dark(#fff,#161E33);--ink:light-dark(#1B2540,#E6EAF3);--mut:light-dark(#6B768F,#97A2BC);--line:light-dark(#E7EBF2,#26304A);--th:light-dark(#F0F3F9,#1C2640);--nav:#16213D;--blue:#2F6FED;--blue2:light-dark(#9DB8F5,#5A7FD0);--good:light-dark(#137A47,#4CC98A);--bad:light-dark(#C0392B,#FF7A6B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+.side{position:fixed;inset:0 auto 0 0;width:220px;background:var(--nav);color:#fff;padding:26px 16px;display:flex;flex-direction:column;gap:4px}
+.side h1{font-size:19px;margin:0 6px}.side p{font-size:13px;color:#9AA8C9;margin:2px 6px 22px}
+.side a{display:block;color:#C9D3EA;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;min-height:44px}
+.side a:hover{background:#22305A}.side a.on{background:var(--blue);color:#fff;font-weight:500}
+.side .foot{margin-top:auto;font-size:13px;color:#8996B8;padding:0 6px;line-height:1.6}.side .foot a{display:inline;padding:0;min-height:0;color:#C9D3EA;text-decoration:underline}
+main{margin-left:220px;padding:28px clamp(16px,3vw,36px) 48px;max-width:1460px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:18px}
+.top h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}.mut{color:var(--mut);font-size:13px}
+.range{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.range button,.range input{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;height:38px;cursor:pointer}
+.range input{font-size:16px;padding:0 8px;cursor:text}.range button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(15,25,55,.06);border:1px solid var(--line)}
+.k .l{font-size:13px;color:var(--mut)}.k .v{font-size:clamp(22px,2.2vw,28px);font-weight:700;margin-top:4px;white-space:nowrap}.k .s{font-size:13px;color:var(--mut);margin-top:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}.card h3 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.fig{position:relative;height:300px}.fig.sm{height:240px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--th);color:var(--mut);font-weight:500;padding:9px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,.tl{text-align:left}td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid var(--line)}tr.sub td{background:var(--th);font-weight:500}
+.scroll{overflow-x:auto}.tw{max-height:560px;overflow:auto}.tw th{position:sticky;top:0}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:12px;line-height:1.65}
+.bars{display:grid;gap:12px}.bar .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.bar .tr{height:10px;background:var(--th);border-radius:5px;margin-top:5px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.tag{display:inline-block;background:light-dark(#E8F0FF,#22305A);color:var(--blue2);border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px;font-weight:500}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}th.sort.on{color:var(--blue);font-weight:700}
+a.so{color:var(--blue2);text-decoration:none}a.so:hover{text-decoration:underline}
+a.pl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.warn{color:light-dark(#A35A00,#F2B45A);font-weight:600}
+.vd{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}.vd.확대{background:light-dark(#DDF3E7,#173A2A);color:var(--good)}.vd.유망{background:light-dark(#E8F0FF,#22305A);color:var(--blue2)}.vd.개선{background:light-dark(#FFF1DC,#3A2E17);color:light-dark(#A35A00,#F2B45A)}.vd.중단{background:light-dark(#FDE4E1,#3E1E1B);color:var(--bad)}.vd.보류{background:var(--th);color:var(--mut)}
+.ins{display:grid;gap:8px;margin-top:6px}.ins .it{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:10px;background:var(--th);font-size:14px;line-height:1.6}
+.ins .lv{font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;white-space:nowrap}.lv.p{background:light-dark(#FDE4E1,#3E1E1B);color:var(--bad)}.lv.w{background:light-dark(#FFF1DC,#3A2E17);color:light-dark(#A35A00,#F2B45A)}.lv.g{background:light-dark(#DDF3E7,#173A2A);color:var(--good)}.lv.i{background:light-dark(#E8F0FF,#22305A);color:var(--blue2)}
+#memo .mm{border-left:3px solid var(--blue);padding:8px 12px;margin-bottom:10px;font-size:14px;line-height:1.7}#memo .mm b{display:block;font-size:13px;color:var(--mut);font-weight:500;margin-bottom:2px}
+.hide{display:none!important}#load{padding:60px;text-align:center;color:var(--mut)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px}.side h1{margin-right:auto}.side p,.side .foot{display:none}.side a{padding:10px 12px}main{margin-left:0}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:240px}}
+</style></head>
+<body>
+<nav class="side"><h1>싱글원</h1><p>GLOWSH 큐텐 메타 광고</p>
+<a href="#overview" data-v="overview">대시보드</a><a href="#daily" data-v="daily">일별 성과</a><a href="#products" data-v="products">제품별</a><a href="#campaigns" data-v="campaigns">캠페인별</a>
+<div class="foot">업데이트 <span id="upd">-</span><br><a href="https://docs.google.com/spreadsheets/d/1tfMkffzbDGcoPajjand8l072J6D60uMQBiyBTiqD0XU/edit">원본 구글 시트</a></div></nav>
+<main>
+<div class="top"><div><h2 id="ttl">대시보드</h2><div class="mut" id="per">QSM 실주문 × 싱글원 광고비</div></div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="range" id="pf"><span class="mut" style="margin-right:2px">제품</span><button data-p="" class="on">통합</button><button data-p="시드클렌즈">시드클렌즈</button><button data-p="글로틴">글로틴</button><label class="mut" for="tg" style="margin-left:10px">목표 ROAS</label><input type="number" id="tg" min="50" max="1000" step="10" value="200" style="width:84px" aria-label="목표 ROAS 퍼센트"><span class="mut">%</span></div>
+<div class="range" id="rng"><button data-d="7">최근 7일</button><button data-d="14">14일</button><button data-d="30">30일</button><button data-d="0">전체</button>
+<input type="date" id="f" aria-label="시작일"><span class="mut">~</span><input type="date" id="t" aria-label="종료일"></div></div></div>
+<div id="load">데이터 불러오는 중…</div>
+<section id="overview" class="hide">
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2"><div class="card"><h3>일별 광고비 · QSM 광고 매출</h3><div class="fig"><canvas id="c1"></canvas></div></div>
+ <div class="card"><h3>ROAS 비교<span class="tag">같은 광고비 기준</span></h3><div class="fig"><canvas id="c2"></canvas></div></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>일별 전환율 · ROAS</h3><div class="fig sm"><canvas id="c3"></canvas></div></div>
+ <div class="grid2"><div class="card"><h3>캠페인별 광고비 · ROAS<span class="tag">QSM 기준 추정</span></h3><div class="fig"><canvas id="ov1"></canvas></div></div>
+ <div class="card"><h3>소재 광고비 TOP 10<small>초록 = ROAS 100% 이상</small></h3><div class="fig"><canvas id="ov2"></canvas></div></div></div>
+</section>
+<section id="daily" class="hide"><div class="card"><div class="range" style="margin-bottom:10px"><button id="dsplit" aria-pressed="false">SKU별 나란히 보기</button><span class="mut" id="dmode"></span></div><div class="tw"><table id="tb"></table></div>
+<div class="note" id="dnote"></div></div></section>
+<section id="products" class="hide"><div class="card"><div class="scroll"><table id="pt"></table></div><div class="note" id="pnote"></div></div></section>
+<section id="campaigns" class="hide">
+ <div class="card" style="margin-bottom:14px"><h3>캠페인별 성과 <small id="cper"></small></h3><div class="scroll"><table id="ct"></table></div><div class="note" id="ctn"></div></div>
+ <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">캠페인 일별 추이<span class="tag">QSM 기준 추정</span></h3>
+  <div class="range" id="cmet"><button data-m="cost" class="on">광고비</button><button data-m="eo">주문</button><button data-m="roas">ROAS</button><button data-m="cpa">CPA</button><button data-m="cvr">전환율</button></div></div>
+  <div class="fig"><canvas id="cc1"></canvas></div><div class="note" id="cc1n"></div></div>
+ <div class="grid2"><div class="card"><h3>소재 효율 지도<small>가로 광고비 · 세로 ROAS · 원 크기 = 주문</small></h3><div class="fig"><canvas id="cc2"></canvas></div></div>
+ <div class="card"><h3>소재 광고비 TOP 10<small>초록 = ROAS 100% 이상</small></h3><div class="fig"><canvas id="cc3"></canvas></div></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>목표 ROAS 달성 플랜 <small id="plper"></small></h3><div class="scroll"><table id="plt"></table></div><div id="pll" class="note" style="font-size:14px;color:var(--ink)"></div><div class="note" id="pln"></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>소재별 성과<span class="tag">추정</span></h3><div class="tw"><table id="crt"></table></div><div class="note" id="crn"></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>제품 묶음 · QSM 실주문 기준 (실제값)</h3><div class="scroll"><table id="cq"></table></div>
+ <div class="note"><b>캠페인 이름을 누르면</b> 그 캠페인의 일별·시간별 추정 성과를 볼 수 있어요.<br><b>추정 방법</b> · QSM 주문에는 外部広告(유입 채널)만 남고 캠페인·소재 이름은 남지 않아요. 그래서 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인·소재들에 싱글원 전환 수 비중대로, 광고 매출은 싱글원 매출 비중대로 나눴어요(전환이 0이면 클릭 비중). 합계는 이 표의 실제값과 같고, 캠페인·소재 사이의 비율만 싱글원 집계를 따르는 추정치예요. 싱글원 전환·매출 자체는 Meta 픽셀 집계라 실제보다 크게 잡히는 경향이 있어요.</div></div>
+ <div class="card" id="insc"><h3>Claude 분석 · 알림 <small id="inst"></small></h3>
+  <div id="memo"></div>
+  <div class="ins" id="ins"></div>
+  <div class="note">자동 알림은 화면을 열 때마다 지금 데이터로 다시 계산돼요(위에서 고른 기간·제품·목표 ROAS 기준). Claude 메모는 매시간 자동 업데이트 때 Claude가 숫자를 읽고 남긴 코멘트예요.</div></div>
+</section>
+<section id="detail" class="hide">
+ <div class="mut" style="margin-bottom:10px"><a href="#campaigns">← 캠페인별로 돌아가기</a> · <span id="dprod"></span></div>
+ <div class="kpis" id="dk"></div>
+ <div class="card" style="margin-bottom:14px"><h3>일별 광고비 · 추정 ROAS</h3><div class="fig"><canvas id="d1"></canvas></div></div>
+ <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">시간별 성과<span class="tag">추정</span></h3>
+  <div class="range"><label class="mut" for="hd">날짜</label><select id="hd" style="font:inherit;font-size:16px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 8px"></select></div></div>
+  <div class="fig sm"><canvas id="d2"></canvas></div><div class="scroll" style="margin-top:12px"><table id="ht"></table></div>
+  <div class="note" id="hnote"></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>일별 성과</h3><div class="tw"><table id="dt"></table></div></div>
+ <div class="card"><h3>이 캠페인의 소재<span class="tag">추정</span></h3><div class="tw"><table id="dcr"></table></div><div class="note" id="dcrn"></div></div>
+</section>
+</main>
+<!--DATA-START--><script id="data" type="application/json">{"updated":"2026-12-08 20:38 KST","channel":"A1 Media Group","s":[["2026-12-08",4888,156,6,20293,54110,40]],"q":[["2026-12-08","글로틴",2,15200,9740,0,0,0],["2026-12-08","시드클렌즈",2,26570,12770,2,26570,12770]],"cp":["2026-12-08","2026-12-08"],"c":[["SEED CLEANSE 12월","시드클렌즈",20293,156,6,54110]],"cd":[["2026-12-08","SEED CLEANSE 12월","시드클렌즈",4888,156,6,20293,54110]],"cr":[["SEED CLEANSE 12월","","세트5_합쳐짐 / 합쳐짐","시드클렌즈",2397,11,2,19180],["SEED CLEANSE 12월","","세트1-1_폭식 / 1-1_폭식","시드클렌즈",2691,31,3,29940],["SEED CLEANSE 12월","","세트6_여성마운자로 / 1_여성마운자로","시드클렌즈",2370,10,0,0],["SEED CLEANSE 12월","","세트2_창업자 / 2_창업자","시드클렌즈",2321,21,0,0],["SEED CLEANSE 12월","","세트4_비커 / 4_비커","시드클렌즈",2916,19,0,0],["SEED CLEANSE 12월","","세트1-2_미국비만 / 1-2_미국비만","시드클렌즈",2194,14,0,0],["SEED CLEANSE 12월","","세트3_UGC / 3_UGC","시드클렌즈",3015,24,1,4990],["SEED CLEANSE 12월","","세트1-3_30배 / 1-3_30배","시드클렌즈",2389,26,0,0]],"crp":["2026-12-08","2026-12-08"],"qh":[["2026-12-08",16,"시드클렌즈",1,7390,1,7390],["2026-12-08",17,"글로틴",1,9800,0,0],["2026-12-08",18,"시드클렌즈",1,19180,1,19180],["2026-12-08",19,"글로틴",1,5400,0,0]],"ch":[["2026-12-08",20,"SEED CLEANSE 12월","시드클렌즈",4888,156,6,20293,54110]],"snaps":["2026-12-08|20"],"snapt":{"2026-12-08|20":"20:34"},"memos":[{"t":"2026-12-08 20:38","text":"오늘(12/8) 광고비 ¥20,293 · QSM 광고 주문 2건(¥26,570) · ROAS 130.9%로 목표 200%의 65%예요. 흑자지만 목표 미달이에요.\nSEED CLEANSE 12월 소재 8개 중 싱글원 전환이 잡힌 건 1-1_폭식(3), 합쳐짐(2), 3_UGC(1)뿐이에요. 2_창업자(클릭 21)·1-3_30배(클릭 26)는 클릭만 있고 전환이 없어요.\n소재당 광고비가 아직 ¥2,200~3,000이라 끄기엔 일러요. 소재당 ¥5,000까지 지켜본 뒤, 그때도 주문이 없으면 2_창업자·1-3_30배부터 정지를 검토하세요."}]}</script><!--DATA-END-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=v=>'¥'+Math.round(v||0).toLocaleString(),num=v=>Math.round(v||0).toLocaleString(),pct=v=>((v||0)*100).toFixed(1)+'%';
+const div=(a,b)=>b?a/b:0,P=['시드클렌즈','글로틴'];
+const T={overview:'대시보드',daily:'일별 성과',products:'제품별',campaigns:'캠페인별'};
+let D,dates=[],R={f:'',t:''},charts=[];
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim()||'#888';
+const inR=d=>d>=R.f&&d<=R.t;
+function day(d,p){const q=D.q.filter(r=>r[0]===d&&(!p||r[1]===p));const sum=i=>q.reduce((a,r)=>a+(+r[i]||0),0),Q={ao:sum(5),as:sum(6),ap:sum(7),to:sum(2),ts:sum(3)};
+ if(p){const cd=(D.cd||[]).filter(r=>r[0]===d&&r[2]===p),c=i=>cd.reduce((a,r)=>a+(+r[i]||0),0);return {d,p,cost:c(6),clk:c(4),imp:c(3),sc:c(5),ss:c(7),...Q}}
+ const s=D.s.find(r=>r[0]===d)||[d,0,0,0,0,0,0];return {d,cost:s[4],clk:s[2],imp:s[1],sc:s[3],ss:s[5],...Q}}
+let SPLIT=false;
+function agg(rows){const o={cost:0,clk:0,imp:0,sc:0,ss:0,ao:0,as:0,ap:0,to:0,ts:0};rows.forEach(r=>{for(const k in o)o[k]+=+r[k]||0});return o}
+const met=o=>({cvr:div(o.ao,o.clk),roas:div(o.as,o.cost),roasp:div(o.ap,o.cost),cpa:div(o.cost,o.ao),sroas:div(o.ss,o.cost),troas:div(o.ts,o.cost)});
+const CN=()=>[...new Set([...(D.cd||[]).map(r=>r[1]),...D.c.map(r=>r[0])])].sort();
+const pOf=c=>((D.cd||[]).find(r=>r[1]===c)||[])[2]||(D.c.find(r=>r[0]===c)||[])[1]||'';
+let CUR=null;
+function show(){const h=location.hash.slice(1);CUR=null;
+ if(D&&/^cmp-\d+$/.test(h)){CUR=CN()[+h.slice(4)]||null}
+ const v=CUR?'detail':(T[h]?h:'overview');
+ document.querySelectorAll('.side a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===(CUR?'campaigns':v)));
+ [...Object.keys(T),'detail'].forEach(k=>$(k).classList.toggle('hide',!D||k!==v));$('ttl').textContent=CUR||T[v];
+ if(D&&CUR)renderDetail()}
+function setRange(f,t){f=f||dates[0];t=t||dates.at(-1);R.f=f<dates[0]?dates[0]:f;R.t=t>dates.at(-1)?dates.at(-1):t;if(R.f>R.t)R.f=R.t;$('f').value=R.f;$('t').value=R.t;
+ document.querySelectorAll('#rng button').forEach(b=>b.classList.remove('on'));try{localStorage.setItem('so-range',JSON.stringify(R))}catch(e){}render()}
+function preset(n){const t=dates.at(-1);const i=n?Math.max(0,dates.length-n):0;setRange(dates[i],t);try{localStorage.setItem('so-range',JSON.stringify({n}))}catch(e){}const b=document.querySelector(`#rng button[data-d="${n}"]`);if(b)b.classList.add('on')}
+function chart(id,cfg){const c=new Chart($(id),cfg);charts.push(c)}
+function render(){
+ const days=dates.filter(inR).map(d=>day(d,PF)),tot=agg(days),m=met(tot);
+ $('per').textContent=`${R.f} ~ ${R.t} · ${PF||'통합(전 제품)'} · QSM 실주문 × 싱글원 광고비`;
+ document.querySelectorAll('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===PF));
+ $('kpis').innerHTML=[['광고비',yen(tot.cost),'클릭 '+num(tot.clk)+' · CPC '+yen(div(tot.cost,tot.clk))],['광고 주문 (QSM)',num(tot.ao)+'건','싱글원 집계 '+num(tot.sc)+'건'],['전환율',pct(m.cvr),'광고 주문 ÷ 클릭'],['ROAS',`<span class="${m.roas>=TG?'good':m.roas<1?'bad':'warn'}">${pct(m.roas)}</span>`,`목표 ${pct(TG)} · 달성 ${pct(div(m.roas,TG))} · 실결제 ${pct(m.roasp)}`],['CPA',yen(m.cpa),'광고비 ÷ 광고 주문']]
+  .map(x=>`<div class="card k"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+ charts.forEach(c=>c.destroy());charts=[];
+ const ink=css('--mut'),grid=css('--line'),blue='#2F6FED',b2=css('--blue2'),good=css('--good');
+ Chart.defaults.color=ink;Chart.defaults.borderColor=grid;Chart.defaults.font.family="'Noto Sans KR',sans-serif";Chart.defaults.maintainAspectRatio=false;
+ const L=days.map(r=>r.d.slice(5).replace('-','/')),pctT={callback:v=>v+'%'},yenT={callback:v=>'¥'+(v>=1e4?Math.round(v/1e3)+'k':v)};
+ const tip={callbacks:{label:c=>c.dataset.label+': '+(c.dataset.fmt==='p'?c.parsed.y.toFixed(1)+'%':yen(c.parsed.y))}};
+ chart('c1',{data:{labels:L,datasets:[{type:'bar',label:'광고비',data:days.map(r=>r.cost),backgroundColor:b2,borderRadius:3,order:2},{type:'line',label:'QSM 광고 매출',data:days.map(r=>r.as),borderColor:blue,backgroundColor:blue,tension:.3,pointRadius:2,order:1}]},options:{plugins:{legend:{position:'bottom'},tooltip:tip},scales:{y:{ticks:yenT}}}});
+ chart('c2',{type:'bar',data:{labels:['싱글원 집계','QSM 광고(판매가)','QSM 광고(실결제)','QSM 전체 매출'],datasets:[{label:'ROAS',fmt:'p',data:[m.sroas,m.roas,m.roasp,m.troas].map(v=>v*100),backgroundColor:['#A9B3C9',blue,b2,ink],borderRadius:4}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},scales:{x:{ticks:pctT}}}});
+ chart('c3',{type:'line',data:{labels:L,datasets:[{label:'전환율',fmt:'p',data:days.map(r=>r.clk?div(r.ao,r.clk)*100:null),borderColor:good,backgroundColor:good,yAxisID:'a',tension:.3,pointRadius:2},{label:'ROAS',fmt:'p',data:days.map(r=>r.cost?div(r.as,r.cost)*100:null),borderColor:blue,backgroundColor:blue,yAxisID:'b',tension:.3,pointRadius:2},{label:'목표 ROAS',fmt:'p',data:days.map(()=>TG*100),borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0,yAxisID:'b'}]},options:{plugins:{legend:{position:'bottom'},tooltip:tip},scales:{a:{position:'left',ticks:pctT},b:{position:'right',ticks:pctT,grid:{drawOnChartArea:false}}}}});
+ const roasC=(r,v)=>r.cost?`<td class="${v>=1?'good':'bad'}">${pct(v)}</td>`:`<td class="mut">-</td>`;
+ const drow=(lab,r,cls)=>{const x=met(r);return `<tr class="${cls||''}"><td>${lab}</td><td>${yen(r.cost)}</td><td>${num(r.clk)}</td><td>${num(r.ao)}</td><td>${yen(r.as)}</td><td>${pct(x.cvr)}</td>${roasC(r,x.roas)}<td>${r.cost?pct(x.roasp):'-'}</td><td>${r.ao&&r.cost?yen(x.cpa):'-'}</td><td>${num(r.to)}</td><td>${yen(r.ts)}</td><td>${num(r.sc)}</td><td>${pct(x.sroas)}</td></tr>`};
+ $('tb').innerHTML='<tr>'+['날짜','광고비','클릭','광고 주문','광고 매출','전환율','ROAS','ROAS(실결제)','CPA','전체 주문','전체 매출','싱글원 전환','싱글원 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>'+(SPLIT&&!PF?days.slice().reverse().map(r=>drow(r.d+' 통합',r,'sub')+P.map(p=>drow(`<span style="padding-left:14px">${p}</span>`,day(r.d,p))).join('')).join('')+drow('합계 통합',tot,'tot')+P.map(p=>drow(p+' 합계',agg(dates.filter(inR).map(d=>day(d,p))),'tot')).join('')
+  :days.slice().reverse().map(r=>drow(r.d,r)).join('')+drow('합계',tot,'tot'));
+ $('dsplit').classList.toggle('on',SPLIT&&!PF);$('dsplit').setAttribute('aria-pressed',String(SPLIT&&!PF));$('dsplit').disabled=!!PF;
+ $('dmode').textContent=PF?`${PF}만 보는 중 (위 제품 버튼에서 통합으로 바꾸면 나란히 보기를 쓸 수 있어요)`:SPLIT?'날짜마다 통합 → 시드클렌즈 → 글로틴 순서':'';
+ $('dnote').textContent=`광고 주문·매출 = QSM 주문 중 外部広告가 '${D.channel}'인 주문(판매가 기준). 최근 2~3일은 배송 처리 전 주문이 빠져 있을 수 있어요.`;
+ renderCamp();
+ if(CUR)renderDetail();
+}
+let IX=null;
+function buildIx(){IX={q:{},cd:{},qh:{},ch:{},sn:new Set(D.snaps||[])};
+ D.q.forEach(r=>{IX.q[r[0]+'|'+r[1]]=r});
+ (D.cd||[]).forEach(r=>{(IX.cd[r[0]+'|'+r[2]]=IX.cd[r[0]+'|'+r[2]]||[]).push(r)});
+ (D.qh||[]).forEach(r=>{IX.qh[r[0]+'|'+r[1]+'|'+r[2]]=r});
+ (D.ch||[]).forEach(r=>{IX.ch[r[0]+'|'+r[1]+'|'+r[2]]=r})}
+function dayShare(d,p){const rows=IX.cd[d+'|'+p]||[],S=i=>rows.reduce((a,r)=>a+(+r[i]||0),0),sc=S(5),cc=S(4),co=S(6),ss=S(7),o={};
+ rows.forEach(r=>{const wo=sc?r[5]/sc:cc?r[4]/cc:co?r[6]/co:0;o[r[1]]={wo,ws:ss?r[7]/ss:wo,r}});return o}
+function campDay(c,d){const p=pOf(c),sh=dayShare(d,p)[c],q=IX.q[d+'|'+p]||[];const r=sh?sh.r:[d,c,p,0,0,0,0,0];
+ return {d,imp:+r[3]||0,clk:+r[4]||0,sc:+r[5]||0,cost:+r[6]||0,ss:+r[7]||0,eo:sh?(+q[5]||0)*sh.wo:0,es:sh?(+q[6]||0)*sh.ws:0,ep:sh?(+q[7]||0)*sh.ws:0}}
+function campSum(c,f,t){const o={imp:0,clk:0,sc:0,cost:0,ss:0,eo:0,es:0,ep:0};dates.filter(d=>d>=f&&d<=t).forEach(d=>{const x=campDay(c,d);for(const k in o)o[k]+=x[k]});return o}
+const lastDay=()=>dates.at(-1);
+function cum(c,d,h){if(h===0)return [0,0,0,0,0];
+ if(h===24){if(d>=lastDay())return null;const r=(dayShare(d,pOf(c))[c]||{}).r;return r?[+r[3],+r[4],+r[5],+r[6],+r[7]]:[0,0,0,0,0]}
+ if(!IX.sn.has(d+'|'+h))return null;const r=IX.ch[d+'|'+h+'|'+c];return r?[+r[4],+r[5],+r[6],+r[7],+r[8]]:[0,0,0,0,0]}
+function bucket(c,d,h){const a=cum(c,d,h),b=cum(c,d,h+1);return a&&b?b.map((v,i)=>Math.max(0,v-a[i])):null}
+let dcharts=[],HD=null,hc=null;
+function renderDetail(){
+ const c=CUR,p=pOf(c);$('dprod').textContent=p+' 캠페인';
+ const days=dates.filter(inR).map(d=>campDay(c,d)),t=days.reduce((o,x)=>{for(const k in o)o[k]+=x[k];return o},{imp:0,clk:0,sc:0,cost:0,ss:0,eo:0,es:0,ep:0});
+ $('dk').innerHTML=[['광고비',yen(t.cost),'클릭 '+num(t.clk)+' · CPC '+(t.clk?yen(t.cost/t.clk):'-')],['추정 실주문',t.eo.toFixed(1)+'건','싱글원 전환 '+num(t.sc)+'건'],['추정 전환율',pct(div(t.eo,t.clk)),'추정 실주문 ÷ 클릭'],['추정 ROAS',t.cost?pct(div(t.es,t.cost)):'-','실결제 기준 '+(t.cost?pct(div(t.ep,t.cost)):'-')],['추정 CPA',t.eo>=.5?yen(t.cost/t.eo):'-','싱글원 ROAS '+(t.cost?pct(div(t.ss,t.cost)):'-')]]
+  .map(x=>`<div class="card k"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+ dcharts.forEach(x=>x.destroy());dcharts=[];
+ const blue='#2F6FED',b2=css('--blue2'),good=css('--good'),pctT={callback:v=>v+'%'},yenT={callback:v=>'¥'+(v>=1e4?Math.round(v/1e3)+'k':v)};
+ dcharts.push(new Chart($('d1'),{data:{labels:days.map(x=>x.d.slice(5).replace('-','/')),datasets:[{type:'bar',label:'광고비',data:days.map(x=>x.cost),backgroundColor:b2,borderRadius:3,yAxisID:'y',order:2},{type:'line',label:'추정 ROAS',data:days.map(x=>x.cost?div(x.es,x.cost)*100:null),borderColor:blue,backgroundColor:blue,yAxisID:'y2',tension:.3,pointRadius:2,order:1}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>k.dataset.label+': '+(k.dataset.yAxisID==='y2'?k.parsed.y.toFixed(1)+'%':yen(k.parsed.y))}}},scales:{y:{ticks:yenT},y2:{position:'right',ticks:pctT,grid:{drawOnChartArea:false}}}}}));
+ const roas=(s,co)=>co?`<td class="${s/co>=1?'good':'bad'}">${pct(s/co)}</td>`:'<td class="mut">-</td>';
+ $('dt').innerHTML='<tr>'+['날짜','광고비','클릭','CPC','싱글원 전환','싱글원 ROAS','추정 실주문','추정 매출','추정 ROAS','추정 CPA'].map(h=>`<th>${h}</th>`).join('')+'</tr>'
+  +days.filter(x=>x.cost||x.clk||x.eo).reverse().map(x=>`<tr><td>${x.d}</td><td>${yen(x.cost)}</td><td>${num(x.clk)}</td><td>${x.clk?yen(x.cost/x.clk):'-'}</td><td>${num(x.sc)}</td><td>${x.cost?pct(div(x.ss,x.cost)):'-'}</td><td>${x.eo.toFixed(1)}</td><td>${yen(x.es)}</td>${roas(x.es,x.cost)}<td>${x.eo>=.5&&x.cost?yen(x.cost/x.eo):'-'}</td></tr>`).join('')
+  +`<tr class="tot"><td>합계</td><td>${yen(t.cost)}</td><td>${num(t.clk)}</td><td>${t.clk?yen(t.cost/t.clk):'-'}</td><td>${num(t.sc)}</td><td>${t.cost?pct(div(t.ss,t.cost)):'-'}</td><td>${t.eo.toFixed(1)}</td><td>${yen(t.es)}</td>${roas(t.es,t.cost)}<td>${t.eo>=.5?yen(t.cost/t.eo):'-'}</td></tr>`;
+ const hdays=days.filter(x=>x.cost||x.eo||[...Array(24).keys()].some(h=>IX.qh[x.d+'|'+h+'|'+p])).map(x=>x.d).reverse();
+ if(!hdays.includes(HD))HD=(days.filter(x=>x.cost>0).at(-1)||{}).d||hdays[0]||null;
+ $('hd').innerHTML=hdays.map(d=>`<option value="${d}"${d===HD?' selected':''}>${d}</option>`).join('');
+ renderHours(c,p);
+ const CR=(D.cr||[]).filter(r=>r[0]===c);
+ if(CR.length&&D.crp){const cs=campSum(c,D.crp[0],D.crp[1]),sc=CR.reduce((a,r)=>a+r[6],0),cc=CR.reduce((a,r)=>a+r[5],0),ss=CR.reduce((a,r)=>a+r[7],0);
+  const items=CR.map(r=>{const wo=sc?r[6]/sc:cc?r[5]/cc:0,ws=ss?r[7]/ss:wo;return {r:[r[2],r[3],r[4],r[5],r[6],r[7]],eo:cs.eo*wo,es:cs.es*ws}});
+  const S=i=>items.reduce((a,x)=>a+(+x.r[i]||0),0);
+  TBL.dcr={first:'소재',items,lab:x=>`${soLink(x.r[0])} <span class="vd ${verdict(x)}">${verdict(x)}</span>`,tot:{r:['합계','',S(2),S(3),S(4),S(5)],eo:items.reduce((a,x)=>a+x.eo,0),es:items.reduce((a,x)=>a+x.es,0)}};stable('dcr');
+  $('dcrn').textContent=`소재 기간: ${D.crp[0]} ~ ${D.crp[1]} 누적(위 기간 선택과 무관). 큐텐 실주문(추정) = 이 캠페인에 배분된 QSM 광고 주문(실제값 기반)을 소재별 싱글원 전환 비중으로 나눈 값이에요. 싱글원 전환은 싱글원이 직접 집계한 숫자예요. 표 제목을 누르면 정렬돼요.`}
+ else{$('dcr').innerHTML='';$('dcrn').textContent='이 캠페인의 소재 데이터가 없어요.'}
+}
+function renderHours(c,p){
+ const d=HD;if(!d){$('ht').innerHTML='';$('hnote').textContent='선택한 기간에 이 캠페인 활동이 없어요.';return}
+ const camps=CN().filter(x=>pOf(x)===p),ds=dayShare(d,p)[c]||{wo:0,ws:0},H=[];let snapN=0;
+ for(let h=0;h<24;h++){const q=IX.qh[d+'|'+h+'|'+p]||[],ao=+q[5]||0,as=+q[6]||0,b=bucket(c,d,h);if(b)snapN++;
+  let wo=ds.wo,ws=ds.ws;const all=camps.map(x=>bucket(x,d,h));if(all.every(Boolean)){const tc=all.reduce((a,v)=>a+v[2],0),ts=all.reduce((a,v)=>a+v[4],0),tk=all.reduce((a,v)=>a+v[1],0),i=camps.indexOf(c);
+   if(tc>0){wo=all[i][2]/tc;ws=ts>0?all[i][4]/ts:wo}else if(tk>0){wo=all[i][1]/tk;ws=wo}}
+  H.push({h,b,ao,as,eo:ao*wo,es:as*ws,to:+q[3]||0})}
+ const blue='#2F6FED',b2=css('--blue2');
+ if(hc)hc.destroy();hc=(new Chart($('d2'),{data:{labels:H.map(x=>x.h+'시'),datasets:[{type:'bar',label:'추정 실주문',data:H.map(x=>+x.eo.toFixed(2)),backgroundColor:blue,borderRadius:3,yAxisID:'o'},{type:'line',label:'광고비',data:H.map(x=>x.b?x.b[3]:null),borderColor:b2,backgroundColor:b2,yAxisID:'y',tension:.3,pointRadius:2,spanGaps:false}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>k.dataset.label+': '+(k.dataset.yAxisID==='y'?yen(k.parsed.y):k.parsed.y.toFixed(1)+'건')}}},scales:{o:{position:'left',ticks:{precision:0}},y:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>'¥'+v.toLocaleString()}}}}}));
+ const dash='<td class="mut">-</td>';
+ $('ht').innerHTML='<tr>'+['시간','광고비','클릭','싱글원 전환','QSM 광고 주문(제품)','추정 실주문','추정 매출','추정 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>'+H.filter(x=>x.ao||x.to||(x.b&&(x.b[3]||x.b[1]))).map(x=>`<tr><td>${String(x.h).padStart(2,'0')}:00</td>${x.b?`<td>${yen(x.b[3])}</td><td>${num(x.b[1])}</td><td>${num(x.b[2])}</td>`:dash+dash+dash}<td>${num(x.ao)}</td><td>${x.eo.toFixed(1)}</td><td>${yen(x.es)}</td>${x.b&&x.b[3]?`<td class="${x.es/x.b[3]>=1?'good':'bad'}">${pct(x.es/x.b[3])}</td>`:dash}</tr>`).join('')||'<tr><td>이 날은 주문·광고비 기록이 없어요.</td></tr>';
+ const st=Object.entries(D.snapt||{}).filter(([k])=>k.startsWith(d+'|')).map(([,v])=>v.slice(3)),mm=st.length?[...new Set(st)].sort()[0]:null;
+ $('hnote').textContent=(snapN?`광고비·클릭은 매시간 싱글원 누적값의 차이로 계산했어요(이 날 ${snapN}개 시간대 기록${mm?`, 매시 ${mm}분 무렵 수집이라 '14시'는 대략 14:${mm}~15:${mm}`:''}). `:'이 날은 매시간 광고비 기록이 없어(매시간 수집 시작 전) 광고비는 일 단위로만 있어요. ')+`QSM 광고 주문은 주문 시각 기준 실제값이고, 이 캠페인 몫은 그 시간 싱글원 전환 비중(없으면 그날 비중)으로 나눈 추정이에요. Meta 집계는 몇 시간 늦게 반영될 수 있어 시간별 광고비와 주문 시각이 어긋날 수 있어요.`;
+}
+const PAL=['#2F6FED','#13A38B','#F2A93B','#8E5CF7','#E0576B','#5AA9E6','#7A8599'],cut=s=>String(s).length>16?String(s).slice(0,15)+'…':String(s);
+const YT={callback:v=>'¥'+(v>=1e4?Math.round(v/1e3)+'k':v)},PT={callback:v=>v+'%'};
+function campBar(id,E){chart(id,{data:{labels:E.map(x=>cut(x.r[0])),datasets:[{type:'bar',label:'광고비',data:E.map(x=>x.r[2]),backgroundColor:css('--blue2'),borderRadius:3,yAxisID:'y',order:2},{type:'line',label:'추정 ROAS',fmt:'p',data:E.map(x=>x.r[2]?div(x.es,x.r[2])*100:null),borderColor:'#2F6FED',backgroundColor:E.map(x=>{const v=div(x.es,x.r[2]);return v>=TG?css('--good'):v<1?css('--bad'):'#E0A030'}),showLine:false,pointRadius:7,pointHoverRadius:9,yAxisID:'y2',order:1},{type:'line',label:'목표 ROAS',fmt:'p',data:E.map(()=>TG*100),borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0,yAxisID:'y2',order:0}]},
+ options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:k=>E[k[0].dataIndex].r[0],label:k=>k.dataset.label+': '+(k.dataset.fmt==='p'?k.parsed.y.toFixed(1)+'%':yen(k.parsed.y)),afterBody:k=>{const x=E[k[0].dataIndex];return 'QSM 주문(배분) '+x.eo.toFixed(1)+'건 · CPA '+(x.eo>=.5?yen(x.r[2]/x.eo):'-')}}}},scales:{y:{ticks:YT},y2:{position:'right',min:0,ticks:PT,grid:{drawOnChartArea:false}}}}})}
+function topCre(id,ER){const t=ER.slice(0,10);if(!t.length)return;chart(id,{type:'bar',data:{labels:t.map(x=>cut(x.r[0])),datasets:[{label:'광고비',data:t.map(x=>x.r[2]),backgroundColor:t.map(x=>{const v=div(x.es,x.r[2]);return v>=TG?css('--good'):v<1?css('--bad'):'#E0A030'}),borderRadius:3}]},
+ options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{title:k=>t[k[0].dataIndex].r[0],label:k=>{const x=t[k.dataIndex];return ['광고비 '+yen(x.r[2]),'추정 ROAS '+pct(div(x.es,x.r[2])),'QSM 주문(배분) '+x.eo.toFixed(1)+'건','CPA '+(x.eo>=.5?yen(x.r[2]/x.eo):'-')]}}}},scales:{x:{ticks:YT}}}})}
+function bubble(id,ER){if(!ER.length)return;const pts=p=>ER.filter(x=>x.r[1]===p&&x.r[2]>0).map(x=>({x:x.r[2],y:div(x.es,x.r[2])*100,r:Math.min(28,4+Math.sqrt(x.eo)*4),n:x.r[0],eo:x.eo}));
+ const mx=Math.max(...ER.map(x=>x.r[2]),1);
+ chart(id,{type:'bubble',data:{datasets:[...P.map((p,i)=>({label:p,data:pts(p),backgroundColor:(i?'#13A38B':'#2F6FED')+'99',borderColor:i?'#13A38B':'#2F6FED'})),{type:'line',label:'목표 ROAS',data:[{x:0,y:TG*100},{x:mx,y:TG*100}],borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
+ options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>{const d=k.raw;return [d.n,'광고비 '+yen(d.x)+' · ROAS '+d.y.toFixed(1)+'%','QSM 주문(배분) '+d.eo.toFixed(1)+'건']}}}},scales:{x:{ticks:YT,title:{display:true,text:'광고비'}},y:{min:0,ticks:PT,title:{display:true,text:'추정 ROAS'}}}}})}
+let CE=null,CM='cost',tc1=null;
+function trend(){if(tc1){tc1.destroy();tc1=null}const C=CE;if(!C)return;
+ const ds=dates.filter(d=>d>=C.f&&d<=C.t),camps=C.rows.slice().sort((a,b)=>b[2]-a[2]).map(r=>r[0]);
+ if(!C.live){$('cc1n').textContent='이 기간은 캠페인 일별 데이터가 없어 추이를 그릴 수 없어요.';return}
+ const val=x=>CM==='cost'?x.cost:CM==='eo'?+x.eo.toFixed(2):CM==='roas'?(x.cost?div(x.es,x.cost)*100:null):CM==='cpa'?(x.eo>=.5?x.cost/x.eo:null):(x.clk?div(x.eo,x.clk)*100:null);
+ const stack=CM==='cost'||CM==='eo',isP=CM==='roas'||CM==='cvr';
+ tc1=new Chart($('cc1'),{type:stack?'bar':'line',data:{labels:ds.map(d=>d.slice(5).replace('-','/')),datasets:camps.map((c,i)=>({label:c,data:ds.map(d=>val(campDay(c,d))),backgroundColor:PAL[i%PAL.length],borderColor:PAL[i%PAL.length],borderRadius:2,tension:.3,pointRadius:2,spanGaps:true}))},
+ options:{plugins:{legend:{position:'bottom'},tooltip:{mode:'index',intersect:false,filter:k=>k.parsed.y!=null&&k.parsed.y!==0,callbacks:{label:k=>k.dataset.label+': '+(isP?k.parsed.y.toFixed(1)+'%':CM==='eo'?k.parsed.y.toFixed(1)+'건':yen(k.parsed.y))}}},scales:{x:{stacked:stack},y:{stacked:stack,min:0,ticks:isP?PT:CM==='eo'?{precision:0}:YT}}}});
+ $('cc1n').textContent='주문·매출은 그날 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인에 싱글원 전환 비중으로 나눈 추정이에요. ROAS·CPA는 광고비가 있는 날만 표시해요.'}
+document.querySelectorAll('#cmet button').forEach(b=>b.onclick=()=>{CM=b.dataset.m;document.querySelectorAll('#cmet button').forEach(x=>x.classList.toggle('on',x===b));trend()});
+let TG=2;try{const v=+localStorage.getItem('so-target');if(v>=0.5&&v<=10)TG=v}catch(e){}
+$('tg').value=Math.round(TG*100);
+$('tg').onchange=()=>{const v=+$('tg').value;if(!(v>=50&&v<=1000)){$('tg').value=Math.round(TG*100);return}TG=v/100;try{localStorage.setItem('so-target',String(TG))}catch(e){}render()};
+const VMIN=5000;
+function verdict(x){const c=x.r[2],v=c?x.es/c:0;if(c<VMIN&&x.eo<1)return '보류';if(v<1)return '중단';if(v<TG)return '개선';return x.eo>=2?'확대':'유망'}
+function plan(ERall){const ps=PF?[PF]:P,V=['확대','유망','개선','중단','보류'],H=['제품','현재 ROAS','목표','부족분','중단 소재 끄면','끈 예산을 확대 소재로','확대','유망','개선','중단','보류'];let li='';
+ const rows=ps.map(p=>{const g=ERall.filter(x=>x.r[1]===p),C=g.reduce((a,x)=>a+x.r[2],0),S=g.reduce((a,x)=>a+x.es,0);if(!C)return '';
+  const b={};V.forEach(k=>b[k]=g.filter(x=>verdict(x)===k));const bc=k=>b[k].reduce((a,x)=>a+x.r[2],0),bs=k=>b[k].reduce((a,x)=>a+x.es,0);
+  const sc=bc('중단'),ss=bs('중단'),r0=S/C,r1=C-sc?(S-ss)/(C-sc):0,wc=bc('확대'),wr=wc?bs('확대')/wc:0,r2=wc?(S-ss+sc*wr*0.8)/C:null;
+  const cell=v=>v==null?'<td class="mut">-</td>':`<td class="${v>=TG?'good':v<1?'bad':'warn'}">${pct(v)}</td>`;
+  const top=(k,n)=>b[k].slice().sort((a,c)=>k==='중단'?c.r[2]-a.r[2]:div(c.es,c.r[2])-div(a.es,a.r[2])).slice(0,n).map(x=>`${esc(x.r[0])}(${pct(div(x.es,x.r[2]))})`).join(', ')||'없음';
+  li+=`<p style="margin:8px 0"><b>${p}</b> · 지금 ${pct(r0)} → 목표 ${pct(TG)}${r0>=TG?' <span class="good">달성 중</span>':''}<br>`
+   +`<span class="vd 확대">확대</span> 예산 늘릴 소재: ${top('확대',5)}<br>`
+   +`<span class="vd 중단">중단</span> 끌 소재(광고비 큰 순, ¥${num(sc)}): ${top('중단',6)}<br>`
+   +`<span class="vd 개선">개선</span> 목표 미달이지만 흑자(¥${num(bc('개선'))}): 문구·썸네일만 바꿔 다시 테스트 · <span class="vd 유망">유망</span> 주문은 적지만 효율 좋은 소재: ${top('유망',4)}`
+   +(r2!=null&&r2<TG?`<br><span class="warn">소재 정리만으로는 ${pct(r2)}까지예요. 나머지는 객단가(세트·1+1), 랜딩(상품 페이지) 전환율, 신규 소재로 채워야 해요.</span>`:'')+'</p>';
+  return `<tr><td>${p}</td>${cell(r0)}<td>${pct(TG)}</td><td>${r0>=TG?'-':'¥'+num((TG-r0)*C)}</td>${cell(r1)}${cell(r2)}${V.map(k=>`<td>${b[k].length}개<div class="mut">¥${num(bc(k))}</div></td>`).join('')}</tr>`}).join('');
+ $('plt').innerHTML='<tr>'+H.map(h=>`<th>${h}</th>`).join('')+'</tr>'+(rows||'<tr><td class="mut">소재 데이터가 없어요.</td></tr>');
+ $('pll').innerHTML=li;$('plper').textContent=D.crp?`소재 누적 ${D.crp[0]} ~ ${D.crp[1]}`:'';
+ $('pln').innerHTML=`<b>판정 기준</b> · 확대: 추정 ROAS ≥ 목표, 주문 2건 이상 · 유망: ROAS ≥ 목표, 주문 2건 미만 · 개선: 100% ≤ ROAS &lt; 목표 · 중단: ROAS &lt; 100%(광고비 ¥${num(VMIN)} 이상 쓰고 주문 1건 미만 포함) · 보류: 광고비 ¥${num(VMIN)} 미만이라 판단하기 일러요.<br>`
+  +`<b>시뮬레이션</b> · "중단 소재 끄면" = 그 소재 광고비·매출을 빼고 계산. "끈 예산을 확대 소재로" = 같은 금액을 확대 소재에 더 쓰되, 예산을 늘리면 효율이 떨어지는 점을 감안해 확대 소재 ROAS의 80%로 가정. "부족분" = 같은 광고비로 목표를 맞추려면 더 필요한 매출. 소재 ROAS는 QSM 실주문을 싱글원 전환 비중으로 나눈 추정이라 방향을 보는 용도예요.`}
+const SO_URL='https://www.singleone.jp/campaign?accountId=100486';
+const soName=s=>{const p=String(s).split(' / ');return p.at(-1).length>2?p.at(-1):p[0]};
+const soLink=s=>`<a href="${SO_URL}" target="_blank" rel="noopener" class="so" data-so="${esc(soName(s))}" title="싱글원에서 열기 (소재 이름이 복사돼요)">${esc(s)} ↗</a>`;
+document.addEventListener('click',e=>{const a=e.target.closest('a.so');if(!a)return;const n=a.dataset.so;try{navigator.clipboard&&navigator.clipboard.writeText(n)}catch(_){}
+ let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.25)';document.body.appendChild(t)}
+ t.textContent=`싱글원을 새 탭으로 열었어요. 광고 탭 → 검색창에 "${n}"을 붙여넣으세요 (복사됨).`;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000)});
+function insights(C,E,ER,tot,qa,un){const L=[],add=(lv,t)=>L.push([lv,t]),LV={p:'문제',w:'주의',g:'기회',i:'참고'};
+ const m=String(D.updated||'').match(/(\d{4}-\d\d-\d\d) (\d\d):(\d\d)/);if(m){const h=(Date.now()-new Date(`${m[1]}T${m[2]}:${m[3]}:00+09:00`))/36e5;if(h>2)add('p',`자동 업데이트가 ${Math.floor(h)}시간째 멈춰 있어요(마지막 ${esc(D.updated)}). Claude 앱이 켜져 있는지 확인해 주세요.`)}
+ const tc=tot.r[2],qs=qsmBy(C.f,C.t,PF);
+ if(tc>0){const r=qs.as/tc;add(r>=TG?'g':r<1?'p':'w',`${PF||'전체'} 기간 ROAS <b>${pct(r)}</b> (QSM 광고 매출 ${yen(qs.as)} ÷ 광고비 ${yen(tc)}) · 목표 ${pct(TG)}${r>=TG?' 달성 중이에요.':` 대비 ${pct(r/TG)}예요. 같은 광고비로 목표를 맞추려면 매출이 ${yen(TG*tc-qs.as)} 더 필요해요.`}`)}
+ E.forEach(x=>{const c=x.r[2],n=esc(x.r[0]);if(c<VMIN)return;const v=x.es/c;
+  if(x.eo<.5&&c>=10000)add('p',`<b>${n}</b> · 광고비 ${yen(c)}를 썼는데 큐텐 광고 주문이 0건이에요. 소재·타깃을 점검하거나 예산을 줄이세요.`);
+  else if(v<1)add('p',`<b>${n}</b> · 추정 ROAS ${pct(v)}로 적자예요(광고비 ${yen(c)}, 주문 ${x.eo.toFixed(1)}건). 아래 '중단' 소재부터 끄세요.`);
+  else if(v>=TG&&x.eo>=2)add('g',`<b>${n}</b> · 추정 ROAS ${pct(v)}로 목표 이상이에요(주문 ${x.eo.toFixed(1)}건). 일 예산을 10~20%씩 올려 볼 만해요.`);
+  else if(v<TG)add('w',`<b>${n}</b> · 추정 ROAS ${pct(v)} — 흑자지만 목표(${pct(TG)}) 미달이에요.`);
+  const ds=dates.filter(d=>d>=C.f&&d<=C.t).map(d=>campDay(x.r[0],d)).filter(d=>d.cost>0);
+  if(ds.length>=2){const l=ds.at(-1),avg=ds.reduce((a,d)=>a+d.cost,0)/Math.max(1,ds.reduce((a,d)=>a+d.clk,0));if(l.clk>=20&&l.cost/l.clk>avg*1.3)add('w',`<b>${n}</b> · ${l.d.slice(5)} CPC ${yen(l.cost/l.clk)}로 기간 평균(${yen(avg)})보다 ${pct(l.cost/l.clk/avg-1)} 높아요. 소재 피로도나 경쟁 입찰을 확인하세요.`)}
+  if(x.r[4]>=5&&x.r[4]>2.5*Math.max(x.eo,.5))add('i',`<b>${n}</b> · 싱글원 전환 ${num(x.r[4])}건 vs 큐텐 실주문(추정) ${x.eo.toFixed(1)}건 — 싱글원 숫자가 ${(x.r[4]/Math.max(x.eo,.5)).toFixed(1)}배 커요. 판단은 큐텐 기준으로 하세요.`)});
+ const st=ER.filter(x=>verdict(x)==='중단'),gd=ER.filter(x=>verdict(x)==='확대'),pr=ER.filter(x=>verdict(x)==='유망'),z=ER.filter(x=>x.r[3]>=20&&x.r[4]===0&&x.eo<.5);
+ if(st.length)add('p',`중단 판정 소재 ${st.length}개, 광고비 ${yen(st.reduce((a,x)=>a+x.r[2],0))}: ${st.slice(0,5).map(x=>esc(x.r[0])).join(', ')}`);
+ if(gd.length)add('g',`확대 판정 소재 ${gd.length}개: ${gd.slice(0,5).map(x=>`${esc(x.r[0])}(${pct(div(x.es,x.r[2]))})`).join(', ')} — 이 소재에 예산을 몰아 주세요.`);
+ if(pr.length)add('g',`유망 소재 ${pr.length}개: ${pr.slice(0,5).map(x=>esc(x.r[0])).join(', ')} — 효율은 좋은데 주문이 적어요. 조금 더 돌려서 확인하세요.`);
+ if(z.length)add('w',`클릭 20회 이상인데 전환이 없는 소재 ${z.length}개: ${z.slice(0,5).map(x=>`${esc(x.r[0])}(클릭 ${num(x.r[3])})`).join(', ')} — 광고 문구와 상품 페이지 내용이 맞는지 확인하세요.`);
+ if(un>=1)add('i',`캠페인에 배분하지 못한 QSM 광고 주문 ${num(un)}건이 있어요(광고비가 0인 날 늦게 들어온 주문 등).`);
+ const ord={p:0,w:1,g:2,i:3};L.sort((a,b)=>ord[a[0]]-ord[b[0]]);
+ $('ins').innerHTML=L.map(([lv,t])=>`<div class="it"><span class="lv ${lv}">${LV[lv]}</span><div>${t}</div></div>`).join('')||'<div class="mut">지금은 특별히 알릴 내용이 없어요.</div>';
+ $('inst').textContent=`${C.f} ~ ${C.t} · ${PF||'통합'} · 목표 ${pct(TG)}`;
+ const ms=(D.memos||[]).slice(-3).reverse();$('memo').innerHTML=ms.map(x=>`<div class="mm"><b>Claude 메모 · ${esc(x.t)}</b>${esc(x.text).replace(/\n/g,'<br>')}</div>`).join('')}
+let PF='';const TBL={},SORT={ct:{k:2,d:-1},crt:{k:2,d:-1},dcr:{k:2,d:-1}};
+const COLS=[
+ {h:'제품',v:x=>x.r[1],f:x=>`<td class="tl">${x.r[1]?`<a href="#" class="pl" data-pf="${esc(x.r[1])}">${esc(x.r[1])}</a>`:''}</td>`},
+ {h:'광고비',v:x=>x.r[2],f:(x,v)=>`<td>${yen(v)}</td>`},
+ {h:'클릭',v:x=>x.r[3],f:(x,v)=>`<td>${num(v)}</td>`},
+ {h:'CPC',up:1,v:x=>x.r[3]?x.r[2]/x.r[3]:null,f:(x,v)=>`<td>${v==null?'-':yen(v)}</td>`},
+ {h:'싱글원 전환',v:x=>x.r[4],f:(x,v)=>`<td class="mut">${num(v)}</td>`},
+ {h:'큐텐 실주문(추정)',v:x=>x.eo,f:(x,v)=>`<td><b>${v.toFixed(1)}</b></td>`},
+ {h:'추정 매출',v:x=>x.es,f:(x,v)=>`<td>${yen(v)}</td>`},
+ {h:'추정 전환율',v:x=>x.r[3]?x.eo/x.r[3]:null,f:(x,v)=>`<td>${v==null?'-':pct(v)}</td>`},
+ {h:'추정 ROAS',v:x=>x.r[2]?x.es/x.r[2]:null,f:(x,v)=>v==null?'<td class="mut">-</td>':`<td class="${v>=TG?'good':v<1?'bad':'warn'}">${pct(v)}</td>`},
+ {h:'추정 CPA',up:1,v:x=>x.eo>=.5&&x.r[2]?x.r[2]/x.eo:null,f:(x,v)=>`<td>${v==null?'-':yen(v)}</td>`},
+ {h:'싱글원 ROAS',v:x=>x.r[2]?x.r[5]/x.r[2]:null,f:(x,v)=>`<td class="mut">${v==null?'-':pct(v)}</td>`}];
+function stable(id){const T=TBL[id],s=SORT[id],cols=[{h:T.first,v:x=>x.r[0]},...COLS],c=cols[s.k];
+ const it=T.items.slice().sort((a,b)=>{const va=c.v(a),vb=c.v(b);if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;return (typeof va==='string'?String(va).localeCompare(vb):va-vb)*s.d});
+ $(id).innerHTML='<tr>'+cols.map((c,i)=>`<th data-k="${i}" class="sort${i===s.k?' on':''}" aria-sort="${i===s.k?(s.d>0?'ascending':'descending'):'none'}" title="눌러서 정렬">${c.h}${i===s.k?(s.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>'
+  +(it.map(x=>`<tr><td>${T.lab(x)}</td>${COLS.map(c=>c.f(x,c.v(x))).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="mut tl">이 조건에 맞는 항목이 없어요.</td></tr>`)
+  +(T.tot?`<tr class="tot"><td>합계</td>${COLS.map(c=>c.f(T.tot,c.v(T.tot))).join('')}</tr>`:'')}
+['ct','crt','dcr'].forEach(id=>$(id).addEventListener('click',e=>{const a=e.target.closest('a[data-pf]');if(a){e.preventDefault();setPF(a.dataset.pf);return}
+ const th=e.target.closest('th[data-k]');if(!th||!TBL[id])return;const k=+th.dataset.k,s=SORT[id];if(s.k===k)s.d=-s.d;else{s.k=k;s.d=k===0||(COLS[k-1]||{}).up?1:-1}stable(id)}));
+function setPF(p){PF=PF===p?'':p;render()}
+$('dsplit').onclick=()=>{SPLIT=!SPLIT;render()};
+document.querySelectorAll('#pf button').forEach(b=>b.onclick=()=>{PF=b.dataset.p;render()});
+function campRows(){const cd=(D.cd||[]).filter(r=>inR(r[0]));
+ if(cd.length){const m={};cd.forEach(r=>{const k=r[1];m[k]=m[k]||[k,r[2],0,0,0,0];m[k][2]+=+r[6]||0;m[k][3]+=+r[4]||0;m[k][4]+=+r[5]||0;m[k][5]+=+r[7]||0});
+  return {rows:Object.values(m).filter(r=>r[2]>0||r[3]>0),f:R.f,t:R.t,live:true}}
+ return {rows:D.c,f:D.cp[0],t:D.cp[1],live:false}}
+function qsmBy(f,t,p){const q=D.q.filter(r=>r[0]>=f&&r[0]<=t&&(!p||r[1]===p));const s=i=>q.reduce((a,r)=>a+(+r[i]||0),0);return {ao:s(5),as:s(6),ap:s(7),to:s(2),ts:s(3)}}
+function renderCamp(){
+ const C=campRows(),per=`${C.f} ~ ${C.t}`;
+ $('cper').textContent=per+(C.live?'':' 기준 (캠페인 일별 데이터가 쌓이면 선택 기간을 따라가요)');
+ const tc=C.rows.reduce((a,r)=>a+r[2],0);
+ const est=(rows,f=C.f,t=C.t)=>{const out=rows.map(r=>({r,eo:0,es:0,ep:0}));P.forEach(p=>{const g=out.filter(x=>x.r[1]===p),q=qsmBy(f,t,p),sc=g.reduce((a,x)=>a+(+x.r[4]||0),0),ss=g.reduce((a,x)=>a+(+x.r[5]||0),0),cc=g.reduce((a,x)=>a+(+x.r[3]||0),0);
+  g.forEach(x=>{const wo=sc?div(x.r[4],sc):div(x.r[3],cc),ws=ss?div(x.r[5],ss):wo;x.eo=q.ao*wo;x.es=q.as*ws;x.ep=q.ap*ws})});return out};
+ const Eall=(C.live?C.rows.map(r=>{const s=campSum(r[0],C.f,C.t);return {r,eo:s.eo,es:s.es,ep:s.ep}}):est(C.rows)).sort((a,b)=>b.r[2]-a.r[2]);
+ const CR=(D.cr||[]);
+ const ERall=CR.length?est(CR.map(r=>[r[2],r[3],r[4],r[5],r[6],r[7],r[0],r[1]]),...(D.crp||[C.f,C.t])).sort((a,b)=>b.r[2]-a.r[2]):[];
+ const fp=x=>!PF||x.r[1]===PF,E=Eall.filter(fp),ER=ERall.filter(fp);
+ campBar('ov1',E);topCre('ov2',ER);
+ document.querySelectorAll('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===PF));
+ const sum=(A,i)=>A.reduce((a,x)=>a+(+x.r[i]||0),0),tot={r:['합계','',sum(E,2),sum(E,3),sum(E,4),sum(E,5)],eo:E.reduce((a,x)=>a+x.eo,0),es:E.reduce((a,x)=>a+x.es,0)};
+ const cn=CN();
+ TBL.ct={first:'캠페인',items:E,lab:x=>`<a href="#cmp-${cn.indexOf(x.r[0])}">${esc(x.r[0])}</a>`,tot};stable('ct');
+ const qa=qsmBy(C.f,C.t,PF).ao,un=qa-tot.eo;
+ $('ctn').textContent=(PF?PF+'만 보는 중. ':'')+`이 기간 QSM 광고 주문 ${num(qa)}건 중 ${un>=.5?num(un)+'건은 그날 같은 제품 캠페인 광고비·클릭·전환이 모두 0이라(광고를 끈 날 늦게 들어온 주문 등) 캠페인에 나누지 않았어요.':'전부 캠페인에 나눴어요.'} 캠페인 이름을 누르면 일별·시간별 상세가 열려요.`;
+ bubble('cc2',ER);topCre('cc3',ER);CE={...C,rows:C.rows.filter(r=>!PF||r[1]===PF)};trend();
+ try{insights(C,E,ER,tot,qa,un)}catch(err){$('ins').innerHTML=`<div class="mut">분석을 계산하지 못했어요 (${esc(err.message)})</div>`}
+ if(CR.length){
+  TBL.crt={first:'소재',items:ER,lab:x=>`${soLink(x.r[0])} <span class="vd ${verdict(x)}">${verdict(x)}</span><div class="mut">${esc(x.r[6])}${x.r[7]?' · '+esc(x.r[7]):''}</div>`};stable('crt');
+  plan(ERall);
+  $('crn').textContent=`소재 기간: ${D.crp?D.crp[0]+' ~ '+D.crp[1]:''} (싱글원 소재 목록 기준). 추정 실주문·ROAS는 아래 방법으로 나눈 값이에요.`}
+ else{$('crt').innerHTML='';$('crn').textContent='소재별 데이터는 다음 자동 수집 때부터 채워져요.'}
+ const prod=p=>{const rs=C.rows.filter(r=>r[1]===p),cost=rs.reduce((a,r)=>a+r[2],0),clk=rs.reduce((a,r)=>a+r[3],0),q=qsmBy(C.f,C.t,p);return {p,n:rs.map(r=>r[0]),cost,clk,...q}};
+ const ps=P.map(prod),all={p:'전체',n:[],cost:ps.reduce((a,x)=>a+x.cost,0),clk:ps.reduce((a,x)=>a+x.clk,0),...qsmBy(C.f,C.t)};
+ const pr=(x,cls)=>`<tr class="${cls||''}"><td>${esc(x.p)}${x.n.length?`<div class="mut">${x.n.map(esc).join(', ')}</div>`:''}</td><td>${yen(x.cost)}</td><td>${num(x.clk)}</td><td>${num(x.ao)}</td><td>${yen(x.as)}</td><td>${pct(div(x.ao,x.clk))}</td><td class="${div(x.as,x.cost)>=1?'good':'bad'}">${pct(div(x.as,x.cost))}</td><td>${pct(div(x.ap,x.cost))}</td><td>${x.ao?yen(x.cost/x.ao):'-'}</td><td>${num(x.to)}</td><td>${pct(div(x.ts,x.cost))}</td></tr>`;
+ const hd='<tr>'+['제품','광고비','클릭','광고 주문','광고 매출','전환율','ROAS','ROAS(실결제)','CPA','전체 주문','전체 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+ $('cq').innerHTML=hd+ps.map(x=>pr(x)).join('')+pr(all,'tot');
+ $('pt').innerHTML=hd+ps.map(x=>pr({...x,n:[]})).join('')+pr(all,'tot');
+ $('pnote').textContent=`기간: ${per}. 제품별 광고비는 싱글원 캠페인 단위로만 나뉘어서, 캠페인 일별 데이터가 없는 기간은 캠페인 합계 기간(${D.cp[0]} ~ ${D.cp[1]}) 기준으로 계산해요. 광고 주문 = QSM 外部広告 '${D.channel}' 주문.`;
+}
+document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>preset(+b.dataset.d));
+$('f').onchange=()=>setRange($('f').value,R.t);$('t').onchange=()=>setRange(R.f,$('t').value);
+addEventListener('hashchange',show);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>D&&render());
+new MutationObserver(()=>D&&render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+Promise.resolve().then(()=>{const t=$('data').textContent.trim();if(t==='__DA'+'TA__')throw new Error('이 파일은 데이터를 넣기 전 틀이에요. 대시보드는 게시된 링크나 build.html로 여세요');return JSON.parse(t)}).then(d=>{
+ D=d;dates=[...new Set([...D.s.map(r=>r[0]),...D.q.map(r=>r[0])])].sort();buildIx();
+ $('hd').onchange=()=>{HD=$('hd').value;if(CUR)renderHours(CUR,pOf(CUR))};
+ $('upd').textContent=D.updated;$('load').classList.add('hide');show();
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('so-range'))}catch(e){}
+ if(saved&&saved.n!=null&&!saved.f)preset(saved.n);else if(saved&&saved.f&&saved.t)setRange(saved.f,saved.t);else preset(0);
+}).catch(e=>{$('load').textContent='데이터를 불러오지 못했어요 ('+e.message+'). 새로고침해 주세요.'});
+}
+</script>
+</body></html>
