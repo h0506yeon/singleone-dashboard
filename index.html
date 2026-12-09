@@ -5,6 +5,7 @@
 <meta name="claude:search" content="큐텐(Qoo10) 메타 광고 성과 대시보드. 싱글원 광고비·클릭과 QSM 실주문을 합쳐 일별 전환율, ROAS, CPA를 보여주고 제품별·캠페인별로 나눠 볼 수 있다. 네이비 사이드바와 흰 카드로 된 SaaS형 관리 화면으로, 기간을 골라 KPI·차트·표를 확인한다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
+.tipc{cursor:help;border-bottom:1px dotted var(--mut)}#tipbox{display:none;position:fixed;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:8px 12px;font-size:13px;line-height:1.7;text-align:left;white-space:nowrap;pointer-events:none}#tipbox .tm{color:var(--mut)}
 /* VOICE: 업무용 관리 화면, 차분하고 숫자가 주인공
    IDEA: 광고 운영자가 매일 아침 여는 SaaS 리포트 콘솔
    PICTURE: 광고비 막대 위로 QSM 광고 매출 선이 지나가는 메인 차트
@@ -124,11 +125,13 @@ let D,dates=[],R={f:'',t:''},charts=[];
 // CSS 변수(light-dark 포함)를 실제 rgb 색으로 바꿔서 차트에 넘김
 const css=n=>{let p=document.getElementById('cssprobe');if(!p){p=document.createElement('i');p.id='cssprobe';p.style.display='none';document.body.appendChild(p)}p.style.color='';p.style.color=`var(${n})`;return getComputedStyle(p).color||'#888'};
 const inR=d=>d>=R.f&&d<=R.t;
-function day(d,p){const q=D.q.filter(r=>r[0]===d&&(!p||r[1]===p));const sum=i=>q.reduce((a,r)=>a+(+r[i]||0),0),Q={ao:sum(5),as:sum(6),ap:sum(7),to:sum(2),ts:sum(3)};
+function day(d,p){const q=D.q.filter(r=>r[0]===d&&(!p||r[1]===p));const sum=i=>q.reduce((a,r)=>a+(+r[i]||0),0),Q={ao:sum(5),as:sum(6),ap:sum(7),to:sum(2),ts:sum(3)};P.forEach((p,i)=>{const pq=q.filter(r=>r[1]===p);Q['o'+i]=pq.reduce((a,r)=>a+(+r[2]||0),0);Q['a'+i]=pq.reduce((a,r)=>a+(+r[5]||0),0)});
  if(p){const cd=(D.cd||[]).filter(r=>r[0]===d&&r[2]===p),c=i=>cd.reduce((a,r)=>a+(+r[i]||0),0);return {d,p,cost:c(6),clk:c(4),imp:c(3),sc:c(5),ss:c(7),...Q}}
  const s=D.s.find(r=>r[0]===d)||[d,0,0,0,0,0,0];return {d,cost:s[4],clk:s[2],imp:s[1],sc:s[3],ss:s[5],...Q}}
 let SPLIT=false;
-function agg(rows){const o={cost:0,clk:0,imp:0,sc:0,ss:0,ao:0,as:0,ap:0,to:0,ts:0};rows.forEach(r=>{for(const k in o)o[k]+=+r[k]||0});return o}
+const ordTip=r=>{if(!r.to)return num(r.to);const L=P.map((p,i)=>{const o=r['o'+i]||0,a=r['a'+i]||0;return o?`<b>${p} ${num(o)}건</b><br><span class="tm">· 광고 ${num(a)}건 · 직접구매(광고 외) ${num(o-a)}건</span>`:''}).filter(x=>x);return `<span class="tipc" tabindex="0" data-tip="${L.join('<br>').replace(/"/g,'&quot;')}">${num(r.to)}</span>`};
+(()=>{const t=document.createElement('div');t.id='tipbox';document.body.appendChild(t);const show=e=>{const el=e.target.closest&&e.target.closest('.tipc');if(!el){t.style.display='none';return}t.innerHTML=el.dataset.tip;t.style.display='block';const b=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;let x=b.right-w,y=b.bottom+6;if(x<8)x=8;if(y+h>innerHeight-8)y=b.top-h-6;t.style.left=x+'px';t.style.top=y+'px'};document.addEventListener('mouseover',show);document.addEventListener('focusin',show);document.addEventListener('click',show);addEventListener('scroll',()=>t.style.display='none',true)})();
+function agg(rows){const o={cost:0,clk:0,imp:0,sc:0,ss:0,ao:0,as:0,ap:0,to:0,ts:0,o0:0,a0:0,o1:0,a1:0};rows.forEach(r=>{for(const k in o)o[k]+=+r[k]||0});return o}
 const met=o=>({cvr:div(o.ao,o.clk),roas:div(o.as,o.cost),roasp:div(o.ap,o.cost),cpa:div(o.cost,o.ao),sroas:div(o.ss,o.cost),troas:div(o.ts,o.cost)});
 const CN=()=>[...new Set([...(D.cd||[]).map(r=>r[1]),...D.c.map(r=>r[0])])].sort();
 const pOf=c=>((D.cd||[]).find(r=>r[1]===c)||[])[2]||(D.c.find(r=>r[0]===c)||[])[1]||'';
@@ -158,7 +161,7 @@ function render(){
  chart('c2',{type:'bar',data:{labels:['싱글원 집계','QSM 광고(판매가)','QSM 광고(실결제)','QSM 전체 매출'],datasets:[{label:'ROAS',fmt:'p',data:[m.sroas,m.roas,m.roasp,m.troas].map(v=>v*100),backgroundColor:['#8E5CF7',blue,'#5AA9E6','#13A38B'],borderRadius:4}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},scales:{x:{ticks:pctT}}}});
  chart('c3',{type:'line',data:{labels:L,datasets:[{label:'전환율',fmt:'p',data:days.map(r=>r.clk?div(r.ao,r.clk)*100:null),borderColor:good,backgroundColor:good,yAxisID:'a',tension:.3,pointRadius:2},{label:'ROAS',fmt:'p',data:days.map(r=>r.cost?div(r.as,r.cost)*100:null),borderColor:blue,backgroundColor:blue,yAxisID:'b',tension:.3,pointRadius:2},{label:'목표 ROAS',fmt:'p',data:days.map(()=>TG*100),borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0,yAxisID:'b'}]},options:{plugins:{legend:{position:'bottom'},tooltip:tip},scales:{a:{position:'left',ticks:pctT},b:{position:'right',ticks:pctT,grid:{drawOnChartArea:false}}}}});
  const roasC=(r,v)=>r.cost?`<td class="${v>=1?'good':'bad'}">${pct(v)}</td>`:`<td class="mut">-</td>`;
- const drow=(lab,r,cls)=>{const x=met(r);return `<tr class="${cls||''}"><td>${lab}</td><td>${yen(r.cost)}</td><td>${num(r.clk)}</td><td>${num(r.ao)}</td><td>${yen(r.as)}</td><td>${pct(x.cvr)}</td>${roasC(r,x.roas)}<td>${r.cost?pct(x.roasp):'-'}</td><td>${r.ao&&r.cost?yen(x.cpa):'-'}</td><td>${num(r.to)}</td><td>${yen(r.ts)}</td><td>${num(r.sc)}</td><td>${pct(x.sroas)}</td></tr>`};
+ const drow=(lab,r,cls)=>{const x=met(r);return `<tr class="${cls||''}"><td>${lab}</td><td>${yen(r.cost)}</td><td>${num(r.clk)}</td><td>${num(r.ao)}</td><td>${yen(r.as)}</td><td>${pct(x.cvr)}</td>${roasC(r,x.roas)}<td>${r.cost?pct(x.roasp):'-'}</td><td>${r.ao&&r.cost?yen(x.cpa):'-'}</td><td>${ordTip(r)}</td><td>${yen(r.ts)}</td><td>${num(r.sc)}</td><td>${pct(x.sroas)}</td></tr>`};
  $('tb').innerHTML='<tr>'+['날짜','광고비','클릭','광고 주문','광고 매출','전환율','ROAS','ROAS(실결제)','CPA','전체 주문','전체 매출','싱글원 전환','싱글원 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>'+(SPLIT&&!PF?days.slice().reverse().map(r=>drow(r.d+' 통합',r,'sub')+P.map(p=>drow(`<span style="padding-left:14px">${p}</span>`,day(r.d,p))).join('')).join('')+drow('합계 통합',tot,'tot')+P.map(p=>drow(p+' 합계',agg(dates.filter(inR).map(d=>day(d,p))),'tot')).join('')
   :days.slice().reverse().map(r=>drow(r.d,r)).join('')+drow('합계',tot,'tot'));
  $('dsplit').classList.toggle('on',SPLIT&&!PF);$('dsplit').setAttribute('aria-pressed',String(SPLIT&&!PF));$('dsplit').disabled=!!PF;
