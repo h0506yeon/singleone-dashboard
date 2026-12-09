@@ -5,6 +5,7 @@
 <meta name="claude:search" content="큐텐(Qoo10) 메타 광고 성과 대시보드. 싱글원 광고비·클릭과 QSM 실주문을 합쳐 일별 전환율, ROAS, CPA를 보여주고 제품별·캠페인별로 나눠 볼 수 있다. 네이비 사이드바와 흰 카드로 된 SaaS형 관리 화면으로, 기간을 골라 KPI·차트·표를 확인한다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
+#updnow{display:block;width:100%;margin:8px 0 6px;font:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--blue);border:0;border-radius:6px;min-height:36px;cursor:pointer}#updnow:hover{filter:brightness(1.08)}#updmsg{display:block;font-size:12px;color:var(--ink);line-height:1.5;margin-bottom:6px}
 .tipc{cursor:help;border-bottom:1px dotted var(--mut)}#tipbox{display:none;position:fixed;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:8px 12px;font-size:13px;line-height:1.7;text-align:left;white-space:nowrap;pointer-events:none}#tipbox .tm{color:var(--mut)}
 /* VOICE: 업무용 관리 화면, 차분하고 숫자가 주인공
    IDEA: 광고 운영자가 매일 아침 여는 SaaS 리포트 콘솔
@@ -66,7 +67,7 @@ a{color:var(--blue)}
 <body>
 <nav class="side"><h1>싱글원</h1><p>GLOWSH 큐텐 메타 광고</p>
 <a href="#overview" data-v="overview">대시보드</a><a href="#daily" data-v="daily">일별 성과</a><a href="#products" data-v="products">제품별</a><a href="#campaigns" data-v="campaigns">캠페인별</a>
-<div class="foot">업데이트 <span id="upd">-</span><br><a href="https://docs.google.com/spreadsheets/d/1tfMkffzbDGcoPajjand8l072J6D60uMQBiyBTiqD0XU/edit">원본 구글 시트</a></div></nav>
+<div class="foot">업데이트 <span id="upd">-</span><br><button id="updnow" type="button" title="Claude 창이 열리면 붙여넣기(Ctrl+V) 후 보내기">⟳ 지금 업데이트</button><span id="updmsg"></span><a href="https://docs.google.com/spreadsheets/d/1tfMkffzbDGcoPajjand8l072J6D60uMQBiyBTiqD0XU/edit">원본 구글 시트</a></div></nav>
 <main>
 <div class="top"><div><h2 id="ttl">대시보드</h2><div class="mut" id="per">QSM 실주문 × 싱글원 광고비</div></div>
 <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="range" id="pf"><span class="mut" style="margin-right:2px">제품</span><button data-p="" class="on">통합</button><button data-p="시드클렌즈">시드클렌즈</button><button data-p="글로틴">글로틴</button><label class="mut" for="tg" style="margin-left:10px">목표 ROAS</label><input type="number" id="tg" min="50" max="1000" step="10" value="200" style="width:84px" aria-label="목표 ROAS 퍼센트"><span class="mut">%</span></div>
@@ -367,5 +368,10 @@ Promise.resolve().then(()=>{const t=$('data').textContent.trim();if(t==='__DA'+'
  if(saved&&saved.n!=null&&!saved.f)preset(saved.n);else if(saved&&saved.f&&saved.t)setRange(saved.f,saved.t);else preset(0);
 }).catch(e=>{$('load').textContent='데이터를 불러오지 못했어요 ('+e.message+'). 새로고침해 주세요.'});
 }
+</script>
+<script>
+document.getElementById('updnow').addEventListener('click',async()=>{const t='지금 업데이트';let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+window.open('https://claude.ai/code/session_01LzhSUuCrBrW39Fo4U5mj1B','_blank','noopener');
+document.getElementById('updmsg').textContent=ok?'Claude 창에 붙여넣기(Ctrl+V) 후 보내 주세요. 3~4분 뒤 이 페이지를 새로고침하면 반영돼요.':'Claude 창에 "지금 업데이트"라고 보내 주세요. 3~4분 뒤 새로고침하면 반영돼요.'});
 </script>
 </body></html>
