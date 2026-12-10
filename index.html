@@ -89,6 +89,7 @@ a{color:var(--blue)}
  <div class="card" style="margin-bottom:14px"><h3>캠페인별 성과 <small id="cper"></small></h3><div class="scroll"><table id="ct"></table></div><div class="note" id="ctn"></div></div>
  <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">캠페인 일별 추이<span class="tag">QSM 기준 추정</span></h3>
   <div class="range" id="cmet" title="여러 개를 눌러 함께 볼 수 있어요"><button data-m="cost" class="on">광고비</button><button data-m="eo">주문</button><button data-m="roas">ROAS</button><button data-m="cpa">CPA</button><button data-m="cvr">전환율</button></div></div>
+  <div class="range" id="trng" style="margin:0 0 10px"><span class="mut" style="margin-right:2px">기간</span><button data-k="page" class="on">페이지 기간</button><button data-k="today">오늘</button><button data-k="yday">어제</button><button data-k="7">일주일</button><button data-k="30">한 달</button><button data-k="365">1년</button><button data-k="all">전체</button><input type="date" id="tf" aria-label="추이 시작일"><span class="mut">~</span><input type="date" id="tt" aria-label="추이 종료일"></div>
   <div class="fig"><canvas id="cc1"></canvas></div><div class="note" id="cc1n"></div></div>
  <div class="grid2"><div class="card"><h3>소재 효율 지도<small>가로 광고비 · 세로 ROAS · 원 크기 = 주문</small></h3><div class="fig"><canvas id="cc2"></canvas></div></div>
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = ROAS 100% 이상</small></h3><div class="fig"><canvas id="cc3"></canvas></div></div></div>
@@ -238,7 +239,15 @@ function bubble(id,ER){if(!ER.length)return;const pts=p=>ER.filter(x=>x.r[1]===p
  options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>{const d=k.raw;return [d.n,'광고비 '+yen(d.x)+' · ROAS '+d.y.toFixed(1)+'%','QSM 주문(배분) '+d.eo.toFixed(1)+'건']}}}},scales:{x:{ticks:YT,title:{display:true,text:'광고비'}},y:{min:0,ticks:PT,title:{display:true,text:'추정 ROAS'}}}}})}
 let CE=null,CMS=['cost'],tc1=null;
 const MET={cost:{n:'광고비',ax:'yen',bar:1,c:'#1877F2'},eo:{n:'주문',ax:'cnt',bar:1,c:'#13A38B'},roas:{n:'ROAS',ax:'pct',c:'#F59E0B'},cpa:{n:'CPA',ax:'yen',c:'#E5484D'},cvr:{n:'전환율',ax:'pct',c:'#8E5CF7'}};
-function trend(){if(tc1){tc1.destroy();tc1=null}const C=CE;if(!C)return;
+let TR={k:'page'};try{const v=JSON.parse(localStorage.getItem('so-trng'));if(v&&v.k)TR=v}catch(e){}
+const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+function trRange(){const last=dates.at(-1),first=dates[0],k=TR.k;let f,t;
+ if(k==='page')return null;if(k==='today'){f=t=last}else if(k==='yday'){f=t=addD(last,-1)}else if(k==='all'){f=first;t=last}else if(k==='custom'){f=TR.f||first;t=TR.t||last}else{t=last;f=addD(last,-(+k-1))}
+ if(f>t)[f,t]=[t,f];return {f,t}}
+function trend(){if(tc1){tc1.destroy();tc1=null}let C=CE;if(!C)return;
+ const rr=trRange();if(rr){const cd=(D.cd||[]).filter(r=>r[0]>=rr.f&&r[0]<=rr.t&&(!PF||r[2]===PF));const m={};cd.forEach(r=>{const k=r[1];m[k]=m[k]||[k,r[2],0];m[k][2]+=+r[6]||0});C={rows:Object.values(m),f:rr.f,t:rr.t,live:true};
+  if(!cd.length){$('cc1n').textContent=`${rr.f} ~ ${rr.t}에는 캠페인 데이터가 없어요. (데이터는 ${dates[0]}부터 있어요)`;syncTR(C);return}}
+ syncTR(C);
  const ds=dates.filter(d=>d>=C.f&&d<=C.t),camps=C.rows.slice().sort((a,b)=>b[2]-a[2]).map(r=>r[0]);
  if(!C.live){$('cc1n').textContent='이 기간은 캠페인 일별 데이터가 없어 추이를 그릴 수 없어요.';return}
  const val=(m,x)=>m==='cost'?x.cost:m==='eo'?+x.eo.toFixed(2):m==='roas'?(x.cost?div(x.es,x.cost)*100:null):m==='cpa'?(x.eo>=.5?x.cost/x.eo:null):(x.clk?div(x.eo,x.clk)*100:null);
@@ -253,7 +262,11 @@ function trend(){if(tc1){tc1.destroy();tc1=null}const C=CE;if(!C)return;
  if(!one)scales.x.stacked=camps.length>1&&M.some(m=>MET[m].bar);
  tc1=new Chart($('cc1'),{type:'bar',data:{labels:ds.map(d=>d.slice(5).replace('-','/')),datasets},
  options:{plugins:{legend:{position:'bottom'},tooltip:{mode:'index',intersect:false,filter:k=>k.parsed.y!=null&&k.parsed.y!==0,callbacks:{label:k=>k.dataset.label+': '+fmt(k.dataset.m,k.parsed.y)}}},scales}});
- $('cc1n').textContent=(one?'':'여러 지표를 함께 볼 때는 단위별로 왼쪽·오른쪽 축이 따로 붙어요. ')+'주문·매출은 그날 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인에 싱글원 전환 비중으로 나눈 추정이에요. ROAS·CPA는 광고비가 있는 날만 표시해요.'}
+ $('cc1n').textContent=`기간 ${C.f} ~ ${C.t}. `+(one?'':'여러 지표를 함께 볼 때는 단위별로 왼쪽·오른쪽 축이 따로 붙어요. ')+'주문·매출은 그날 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인에 싱글원 전환 비중으로 나눈 추정이에요. ROAS·CPA는 광고비가 있는 날만 표시해요.'}
+function syncTR(C){document.querySelectorAll('#trng button').forEach(b=>b.classList.toggle('on',b.dataset.k===TR.k));$('tf').value=C.f;$('tt').value=C.t}
+function setTR(v){TR=v;try{localStorage.setItem('so-trng',JSON.stringify(TR))}catch(e){}trend()}
+document.querySelectorAll('#trng button').forEach(b=>b.onclick=()=>setTR({k:b.dataset.k}));
+$('tf').onchange=()=>setTR({k:'custom',f:$('tf').value,t:$('tt').value});$('tt').onchange=()=>setTR({k:'custom',f:$('tf').value,t:$('tt').value});
 document.querySelectorAll('#cmet button').forEach(b=>b.onclick=()=>{const m=b.dataset.m,i=CMS.indexOf(m);if(i>=0){if(CMS.length>1)CMS.splice(i,1)}else CMS.push(m);document.querySelectorAll('#cmet button').forEach(x=>x.classList.toggle('on',CMS.includes(x.dataset.m)));trend()});
 let TG=2;try{const v=+localStorage.getItem('so-target');if(v>=0.5&&v<=10)TG=v}catch(e){}
 $('tg').value=Math.round(TG*100);
