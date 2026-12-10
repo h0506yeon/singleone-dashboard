@@ -88,7 +88,7 @@ a{color:var(--blue)}
 <section id="campaigns" class="hide">
  <div class="card" style="margin-bottom:14px"><h3>캠페인별 성과 <small id="cper"></small></h3><div class="scroll"><table id="ct"></table></div><div class="note" id="ctn"></div></div>
  <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">캠페인 일별 추이<span class="tag">QSM 기준 추정</span></h3>
-  <div class="range" id="cmet"><button data-m="cost" class="on">광고비</button><button data-m="eo">주문</button><button data-m="roas">ROAS</button><button data-m="cpa">CPA</button><button data-m="cvr">전환율</button></div></div>
+  <div class="range" id="cmet" title="여러 개를 눌러 함께 볼 수 있어요"><button data-m="cost" class="on">광고비</button><button data-m="eo">주문</button><button data-m="roas">ROAS</button><button data-m="cpa">CPA</button><button data-m="cvr">전환율</button></div></div>
   <div class="fig"><canvas id="cc1"></canvas></div><div class="note" id="cc1n"></div></div>
  <div class="grid2"><div class="card"><h3>소재 효율 지도<small>가로 광고비 · 세로 ROAS · 원 크기 = 주문</small></h3><div class="fig"><canvas id="cc2"></canvas></div></div>
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = ROAS 100% 이상</small></h3><div class="fig"><canvas id="cc3"></canvas></div></div></div>
@@ -236,16 +236,25 @@ function bubble(id,ER){if(!ER.length)return;const pts=p=>ER.filter(x=>x.r[1]===p
  const mx=Math.max(...ER.map(x=>x.r[2]),1);
  chart(id,{type:'bubble',data:{datasets:[...P.map((p,i)=>({label:p,data:pts(p),backgroundColor:(i?'#13A38B':'#1877F2')+'99',borderColor:i?'#13A38B':'#1877F2'})),{type:'line',label:'목표 ROAS',data:[{x:0,y:TG*100},{x:mx,y:TG*100}],borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
  options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>{const d=k.raw;return [d.n,'광고비 '+yen(d.x)+' · ROAS '+d.y.toFixed(1)+'%','QSM 주문(배분) '+d.eo.toFixed(1)+'건']}}}},scales:{x:{ticks:YT,title:{display:true,text:'광고비'}},y:{min:0,ticks:PT,title:{display:true,text:'추정 ROAS'}}}}})}
-let CE=null,CM='cost',tc1=null;
+let CE=null,CMS=['cost'],tc1=null;
+const MET={cost:{n:'광고비',ax:'yen',bar:1,c:'#1877F2'},eo:{n:'주문',ax:'cnt',bar:1,c:'#13A38B'},roas:{n:'ROAS',ax:'pct',c:'#F59E0B'},cpa:{n:'CPA',ax:'yen',c:'#E5484D'},cvr:{n:'전환율',ax:'pct',c:'#8E5CF7'}};
 function trend(){if(tc1){tc1.destroy();tc1=null}const C=CE;if(!C)return;
  const ds=dates.filter(d=>d>=C.f&&d<=C.t),camps=C.rows.slice().sort((a,b)=>b[2]-a[2]).map(r=>r[0]);
  if(!C.live){$('cc1n').textContent='이 기간은 캠페인 일별 데이터가 없어 추이를 그릴 수 없어요.';return}
- const val=x=>CM==='cost'?x.cost:CM==='eo'?+x.eo.toFixed(2):CM==='roas'?(x.cost?div(x.es,x.cost)*100:null):CM==='cpa'?(x.eo>=.5?x.cost/x.eo:null):(x.clk?div(x.eo,x.clk)*100:null);
- const stack=CM==='cost'||CM==='eo',isP=CM==='roas'||CM==='cvr';
- tc1=new Chart($('cc1'),{type:stack?'bar':'line',data:{labels:ds.map(d=>d.slice(5).replace('-','/')),datasets:camps.map((c,i)=>({label:c,data:ds.map(d=>val(campDay(c,d))),backgroundColor:PAL[i%PAL.length],borderColor:PAL[i%PAL.length],borderRadius:2,tension:.3,pointRadius:2,spanGaps:true}))},
- options:{plugins:{legend:{position:'bottom'},tooltip:{mode:'index',intersect:false,filter:k=>k.parsed.y!=null&&k.parsed.y!==0,callbacks:{label:k=>k.dataset.label+': '+(isP?k.parsed.y.toFixed(1)+'%':CM==='eo'?k.parsed.y.toFixed(1)+'건':yen(k.parsed.y))}}},scales:{x:{stacked:stack},y:{stacked:stack,min:0,ticks:isP?PT:CM==='eo'?{precision:0}:YT}}}});
- $('cc1n').textContent='주문·매출은 그날 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인에 싱글원 전환 비중으로 나눈 추정이에요. ROAS·CPA는 광고비가 있는 날만 표시해요.'}
-document.querySelectorAll('#cmet button').forEach(b=>b.onclick=()=>{CM=b.dataset.m;document.querySelectorAll('#cmet button').forEach(x=>x.classList.toggle('on',x===b));trend()});
+ const val=(m,x)=>m==='cost'?x.cost:m==='eo'?+x.eo.toFixed(2):m==='roas'?(x.cost?div(x.es,x.cost)*100:null):m==='cpa'?(x.eo>=.5?x.cost/x.eo:null):(x.clk?div(x.eo,x.clk)*100:null);
+ const one=CMS.length===1,M=CMS.filter(m=>MET[m]),axes=[...new Set(M.map(m=>MET[m].ax))];
+ const fmt=(m,v)=>MET[m].ax==='pct'?v.toFixed(1)+'%':m==='eo'?v.toFixed(1)+'건':yen(v);
+ const datasets=[];M.forEach((m,mi)=>camps.forEach((c,i)=>{const col=one?PAL[i%PAL.length]:(camps.length>1?PAL[(mi*camps.length+i)%PAL.length]:MET[m].c);
+  datasets.push({type:MET[m].bar?'bar':'line',m,label:one?c:(camps.length>1?MET[m].n+' · '+c:MET[m].n),data:ds.map(d=>val(m,campDay(c,d))),backgroundColor:MET[m].bar&&!one?col+'CC':col,borderColor:col,borderRadius:2,tension:.3,pointRadius:3,borderWidth:2,spanGaps:true,yAxisID:MET[m].ax,stack:m,order:MET[m].bar?2:1})}));
+ const stack=one&&MET[M[0]].bar,scales={x:{stacked:stack}};
+ const tk={yen:YT,pct:PT,cnt:{precision:0}},ttl={yen:'¥',pct:'%',cnt:'건'};
+ axes.forEach((ax,i)=>{scales[ax]={stacked:stack||!!0,min:0,position:i===0?'left':'right',ticks:tk[ax],grid:{drawOnChartArea:i===0},title:{display:axes.length>1,text:ttl[ax]}}});
+ if(!one)Object.keys(scales).forEach(k=>{if(k!=='x')scales[k].stacked=M.some(m=>MET[m].bar&&MET[m].ax===k)&&camps.length>1});
+ if(!one)scales.x.stacked=camps.length>1&&M.some(m=>MET[m].bar);
+ tc1=new Chart($('cc1'),{type:'bar',data:{labels:ds.map(d=>d.slice(5).replace('-','/')),datasets},
+ options:{plugins:{legend:{position:'bottom'},tooltip:{mode:'index',intersect:false,filter:k=>k.parsed.y!=null&&k.parsed.y!==0,callbacks:{label:k=>k.dataset.label+': '+fmt(k.dataset.m,k.parsed.y)}}},scales}});
+ $('cc1n').textContent=(one?'':'여러 지표를 함께 볼 때는 단위별로 왼쪽·오른쪽 축이 따로 붙어요. ')+'주문·매출은 그날 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인에 싱글원 전환 비중으로 나눈 추정이에요. ROAS·CPA는 광고비가 있는 날만 표시해요.'}
+document.querySelectorAll('#cmet button').forEach(b=>b.onclick=()=>{const m=b.dataset.m,i=CMS.indexOf(m);if(i>=0){if(CMS.length>1)CMS.splice(i,1)}else CMS.push(m);document.querySelectorAll('#cmet button').forEach(x=>x.classList.toggle('on',CMS.includes(x.dataset.m)));trend()});
 let TG=2;try{const v=+localStorage.getItem('so-target');if(v>=0.5&&v<=10)TG=v}catch(e){}
 $('tg').value=Math.round(TG*100);
 $('tg').onchange=()=>{const v=+$('tg').value;if(!(v>=50&&v<=1000)){$('tg').value=Math.round(TG*100);return}TG=v/100;try{localStorage.setItem('so-target',String(TG))}catch(e){}render()};
