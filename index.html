@@ -64,6 +64,7 @@ a{color:var(--blue)}
 @media(max-width:800px){.side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.side h1{margin-right:auto}.side p,.side .foot{display:none}.side a{padding:0 12px}main{margin-left:0;padding:0 14px 32px}main>.top{margin:0 -14px 14px;padding:10px 14px;position:static}}
 @media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:240px}}
 .offt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#FDECEC;color:#C4314B;font-size:12px;font-weight:600;white-space:nowrap}.onn{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#E7F6EE;color:#13A38B;font-size:12px;white-space:nowrap}
+.grid2.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fig.tall{height:auto;min-height:260px}.db{display:flex;align-items:center;gap:8px;min-width:150px}.db s{position:relative;flex:1;height:14px;background:var(--th);border-radius:3px;text-decoration:none}.db i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.db b{min-width:56px;text-align:right}.db.t s:after{content:'';position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #E5484D;left:var(--tg)}
 </style></head>
 <body>
 <nav class="side"><h1>싱글원</h1><p>GLOWSH 큐텐 메타 광고</p>
@@ -72,7 +73,7 @@ a{color:var(--blue)}
 <main>
 <div class="top"><div><h2 id="ttl">대시보드</h2><div class="mut" id="per">QSM 실주문 × 싱글원 광고비</div></div>
 <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="range" id="pf"><span class="mut" style="margin-right:2px">제품</span><button data-p="" class="on">통합</button><button data-p="시드클렌즈">시드클렌즈</button><button data-p="글로틴">글로틴</button><label class="mut" for="tg" style="margin-left:10px">목표 ROAS</label><input type="number" id="tg" min="50" max="1000" step="10" value="200" style="width:84px" aria-label="목표 ROAS 퍼센트"><span class="mut">%</span></div>
-<div class="range" id="rng"><button data-d="7">최근 7일</button><button data-d="14">14일</button><button data-d="30">30일</button><button data-d="0">전체</button>
+<div class="range" id="rng"><button data-d="1">오늘</button><button data-d="-1">어제</button><button data-d="7">최근 7일</button><button data-d="14">14일</button><button data-d="30">30일</button><button data-d="0">전체</button>
 <input type="date" id="f" aria-label="시작일"><span class="mut">~</span><input type="date" id="t" aria-label="종료일"></div></div></div>
 <div id="load">데이터 불러오는 중…</div>
 <section id="overview" class="hide">
@@ -82,7 +83,9 @@ a{color:var(--blue)}
  <div class="card" style="margin-bottom:14px"><h3>일별 전환율 · ROAS</h3><div class="fig sm"><canvas id="c3"></canvas></div></div>
  <div class="grid2"><div class="card"><h3>캠페인별 광고비 · ROAS<span class="tag">QSM 기준 추정</span> <small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov1"></canvas></div></div>
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov2"></canvas></div></div></div>
- <div class="card" style="margin-bottom:14px"><h3>소재별 전환율 · ROAS <small id="ovtp"></small><span class="tag">QSM 기준 추정</span></h3><div class="tw"><table id="ovt"></table></div><div class="note">광고비 큰 순서. 주문·매출은 QSM 광고 주문(실결제)을 소재별 싱글원 전환 비중으로 나눈 추정치예요. 소재 이름 옆 빨간 표시는 꺼진 광고예요.</div></div>
+ <div class="grid2 eq"><div class="card"><h3>소재별 ROAS <small>점선 = 목표 · 막대 끝 숫자 = ROAS</small></h3><div class="fig tall"><canvas id="ovr"></canvas></div></div>
+ <div class="card"><h3>소재별 전환율 <small>막대 끝 숫자 = 전환율 (주문 ÷ 클릭)</small></h3><div class="fig tall"><canvas id="ovc"></canvas></div></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>소재별 전환율 · ROAS 표 <small id="ovtp"></small><span class="tag">QSM 기준 추정</span></h3><div class="tw"><table id="ovt"></table></div><div class="note">광고비 큰 순서. 주문·매출은 QSM 광고 주문(실결제)을 소재별 싱글원 전환 비중으로 나눈 추정치예요. 소재 이름 옆 빨간 표시는 꺼진 광고예요.</div></div>
 </section>
 <section id="daily" class="hide"><div class="card"><div class="range" style="margin-bottom:10px"><button id="dsplit" aria-pressed="false">SKU별 나란히 보기</button><span class="mut" id="dmode"></span></div><div class="tw"><table id="tb"></table></div>
 <div class="note" id="dnote"></div></div></section>
@@ -148,7 +151,7 @@ function show(){const h=location.hash.slice(1);CUR=null;
  if(D&&CUR)renderDetail()}
 function setRange(f,t){f=f||dates[0];t=t||dates.at(-1);R.f=f<dates[0]?dates[0]:f;R.t=t>dates.at(-1)?dates.at(-1):t;if(R.f>R.t)R.f=R.t;$('f').value=R.f;$('t').value=R.t;
  document.querySelectorAll('#rng button').forEach(b=>b.classList.remove('on'));try{localStorage.setItem('so-range',JSON.stringify(R))}catch(e){}render()}
-function preset(n){const t=dates.at(-1);const i=n?Math.max(0,dates.length-n):0;setRange(dates[i],t);try{localStorage.setItem('so-range',JSON.stringify({n}))}catch(e){}const b=document.querySelector(`#rng button[data-d="${n}"]`);if(b)b.classList.add('on')}
+function preset(n){const t=dates.at(-1);if(n===-1){const y=dates.at(-2)||dates[0];setRange(y,y)}else{const i=n?Math.max(0,dates.length-n):0;setRange(dates[i],t)}try{localStorage.setItem('so-range',JSON.stringify({n}))}catch(e){}const b=document.querySelector(`#rng button[data-d="${n}"]`);if(b)b.classList.add('on')}
 function chart(id,cfg){const c=new Chart($(id),cfg);charts.push(c)}
 function render(){
  const days=dates.filter(inR).map(d=>day(d,PF)),tot=agg(days),m=met(tot);
@@ -340,10 +343,19 @@ function stTag(k){const o=(D.st||{})[k];if(!o)return '';const W={ADSET_PAUSED:'�
  if(o.s==='ACTIVE')return o.on?`<span class="onn" title="다시 켜진 것을 확인한 시각">켜짐 · ${fmtT(o.on)} 확인</span>`:'';
  const w=W[o.s]||('꺼짐 ('+o.s+')');const when=(o.first?`${fmtT(o.off)} 이전`:o.from?`${fmtT(o.from)}~${o.from.slice(0,10)===o.off.slice(0,10)?o.off.slice(11,16):fmtT(o.off)} 사이`:`${fmtT(o.off)} 확인`)+(o.est?' (추정)':'');
  return `<span class="offt" title="꺼진 시각 = 자동 수집(매시간·'지금 업데이트')에서 마지막으로 켜져 있던 때 ~ 꺼진 걸 처음 확인한 때. (추정)은 광고비가 마지막으로 늘어난 시각으로 거꾸로 짐작한 값이에요">${w} · ${when}</span>`}
-function ovTable(ER,CRo){const el=$('ovt');if(!el)return;$('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
- const rc=v=>v==null?'':v>=TG?'good':v<1?'bad':'warn';
+const tgLine=(v)=>({id:'tgLine',afterDatasetsDraw(ch){if(v==null)return;const x=ch.scales.x.getPixelForValue(v),a=ch.chartArea,c=ch.ctx;if(x<a.left||x>a.right)return;c.save();c.strokeStyle='#E5484D';c.setLineDash([6,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();c.setLineDash([]);c.fillStyle='#E5484D';c.font='600 11px '+Chart.defaults.font.family;c.fillText('목표 '+pct(TG),x+4,a.top+10);c.restore()}});
+const valLbl=(vals,fmt)=>({id:'valLbl',afterDatasetsDraw(ch){const m=ch.getDatasetMeta(0),c=ch.ctx;c.save();c.font='700 12px '+Chart.defaults.font.family;c.textBaseline='middle';
+ m.data.forEach((b,i)=>{const t=fmt(vals[i]);const w=c.measureText(t).width;let px=b.x+6,col=css('--ink')||'#222';if(px+w>ch.chartArea.right){px=b.x-w-6;col='#fff'}c.fillStyle=col;c.fillText(t,px,b.y)});c.restore()}});
+function metBar(id,items,val,fmt,col,tg){const el=$(id);if(!el)return;el.parentElement.style.height=Math.max(260,items.length*30+50)+'px';if(!items.length)return;const v=items.map(val);
+ chart(id,{type:'bar',data:{labels:items.map(x=>cut(x.r[0])),datasets:[{data:v.map(x=>x*100),backgroundColor:items.map(col),borderRadius:3,barThickness:18}]},plugins:[valLbl(v,fmt),tgLine(tg)],
+ options:{indexAxis:'y',layout:{padding:{right:10}},plugins:{legend:{display:false},tooltip:{callbacks:{title:k=>items[k[0].dataIndex].r[0],label:k=>{const x=items[k.dataIndex];return ['광고비 '+yen(x.r[2])+' · 클릭 '+num(x.r[3]),'주문(추정) '+x.eo.toFixed(1)+'건 · 매출(추정) '+yen(x.es),'ROAS '+pct(div(x.es,x.r[2]))+' · 전환율 '+pct(div(x.eo,x.r[3]))]}}}},scales:{x:{min:0,grace:'15%',ticks:PT},y:{ticks:{autoSkip:false}}}}})}
+function ovTable(ER,CRo){
+ const act=ER.filter(x=>x.r[2]>0);
+ metBar('ovr',act.slice().sort((a,b)=>div(b.es,b.r[2])-div(a.es,a.r[2])),x=>div(x.es,x.r[2]),pct,roasCol,TG*100);
+ metBar('ovc',act.filter(x=>x.r[3]>0).sort((a,b)=>div(b.eo,b.r[3])-div(a.eo,a.r[3])),x=>div(x.eo,x.r[3]),pct,x=>{const v=div(x.eo,x.r[3]);return v>=.04?'#3DBE7E':v>=.02?'#F5B544':'#F28B82'},null);const el=$('ovt');if(!el)return;$('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
+ const rc=v=>v==null?'':v>=TG?'good':v<1?'bad':'warn',mr=Math.max(TG*1.2,...ER.map(x=>x.r[2]?x.es/x.r[2]:0)),mc=Math.max(.01,...ER.map(x=>x.r[3]?x.eo/x.r[3]:0));
  el.innerHTML='<tr>'+['소재','광고비','클릭','CPC','주문(추정)','전환율','매출(추정)','ROAS','CPA','싱글원 전환'].map(x=>`<th>${x}</th>`).join('')+'</tr>'+
- (ER.map(x=>{const ro=x.r[2]?x.es/x.r[2]:null;return `<tr><td class="tl">${soLink(x.r[0])}${stTag(x.r[6]+'|'+x.r[0])}</td><td>${yen(x.r[2])}</td><td>${num(x.r[3])}</td><td>${x.r[3]?yen(x.r[2]/x.r[3]):'-'}</td><td><b>${x.eo.toFixed(1)}</b></td><td>${x.r[3]?pct(x.eo/x.r[3]):'-'}</td><td>${yen(x.es)}</td><td class="${rc(ro)}"><b>${ro==null?'-':pct(ro)}</b></td><td>${x.eo>=.5?yen(x.r[2]/x.eo):'-'}</td><td class="mut">${num(x.r[4])}</td></tr>`}).join('')||'<tr><td colspan="10" class="mut tl">이 기간 소재 데이터가 없어요.</td></tr>')}
+ (ER.map(x=>{const ro=x.r[2]?x.es/x.r[2]:null;return `<tr><td class="tl">${soLink(x.r[0])}${stTag(x.r[6]+'|'+x.r[0])}</td><td>${yen(x.r[2])}</td><td>${num(x.r[3])}</td><td>${x.r[3]?yen(x.r[2]/x.r[3]):'-'}</td><td><b>${x.eo.toFixed(1)}</b></td><td>${x.r[3]?`<div class="db"><s><i style="width:${Math.min(100,x.eo/x.r[3]/mc*100)}%;background:${(x.eo/x.r[3])>=.04?'#3DBE7E':(x.eo/x.r[3])>=.02?'#F5B544':'#F28B82'}"></i></s><b>${pct(x.eo/x.r[3])}</b></div>`:'-'}</td><td>${yen(x.es)}</td><td class="${rc(ro)}">${ro==null?'-':`<div class="db t" style="--tg:${Math.min(100,TG/mr*100)}%"><s><i style="width:${Math.min(100,ro/mr*100)}%;background:${roasCol(x)}"></i></s><b>${pct(ro)}</b></div>`}</td><td>${x.eo>=.5?yen(x.r[2]/x.eo):'-'}</td><td class="mut">${num(x.r[4])}</td></tr>`}).join('')||'<tr><td colspan="10" class="mut tl">이 기간 소재 데이터가 없어요.</td></tr>')}
 function stable(id){const T=TBL[id],s=SORT[id],cols=[{h:T.first,v:x=>x.r[0]},...COLS],c=cols[s.k];
  const it=T.items.slice().sort((a,b)=>{const va=c.v(a),vb=c.v(b);if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;return (typeof va==='string'?String(va).localeCompare(vb):va-vb)*s.d});
  $(id).innerHTML='<tr>'+cols.map((c,i)=>`<th data-k="${i}" class="sort${i===s.k?' on':''}" aria-sort="${i===s.k?(s.d>0?'ascending':'descending'):'none'}" title="눌러서 정렬">${c.h}${i===s.k?(s.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>'
