@@ -66,6 +66,7 @@ a{color:var(--blue)}
 .offt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#FDECEC;color:#C4314B;font-size:12px;font-weight:600;white-space:nowrap}.onn{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#E7F6EE;color:#13A38B;font-size:12px;white-space:nowrap}
 .grid2.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fig.tall{height:auto;min-height:260px}.db{display:flex;align-items:center;gap:8px;min-width:150px}.db s{position:relative;flex:1;height:14px;background:var(--th);border-radius:3px;text-decoration:none}.db i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.db b{min-width:56px;text-align:right}.db.t s:after{content:'';position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #E5484D;left:var(--tg)}
 table .grp th{font-size:11px;color:var(--mut);font-weight:600;text-align:center;border-bottom:0;padding-bottom:0}
+.ovsum{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px;color:var(--mut)}.ovsum b{color:var(--ink);font-size:16px;margin-left:4px}
 </style></head>
 <body>
 <nav class="side"><h1>싱글원</h1><p>GLOWSH 큐텐 메타 광고</p>
@@ -84,7 +85,7 @@ table .grp th{font-size:11px;color:var(--mut);font-weight:600;text-align:center;
  <div class="card" style="margin-bottom:14px"><h3>일별 전환율 · ROAS</h3><div class="fig sm"><canvas id="c3"></canvas></div></div>
  <div class="grid2"><div class="card"><h3>캠페인별 광고비 · ROAS<span class="tag">QSM 기준 추정</span> <small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov1"></canvas></div></div>
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov2"></canvas></div></div></div>
- <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">소재별 지표 비교 <small id="ovmn"></small></h3><div class="range" id="ovm" title="눌러서 켜고 끌 수 있어요 (둘 다 켜면 함께 보기)"><button data-m="roas">ROAS</button><button data-m="cvr">전환율</button></div></div><div class="fig tall"><canvas id="ovr"></canvas></div></div>
+ <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><div><h3 style="margin:0">소재별 지표 비교 <small id="ovmn"></small></h3><div id="ovsum" class="ovsum"></div></div><div class="range" id="ovm" title="눌러서 켜고 끌 수 있어요 (둘 다 켜면 함께 보기)"><button data-m="roas">ROAS</button><button data-m="cvr">전환율</button></div></div><div class="fig tall"><canvas id="ovr"></canvas></div></div>
  <div class="card" style="margin-bottom:14px"><h3>소재별 성과 표 <small id="ovtp"></small><span class="tag">QSM 기준 추정</span></h3><div class="tw"><table id="ovt"></table></div><div class="note" id="ovtn"></div></div>
 </section>
 <section id="daily" class="hide"><div class="card"><div class="range" style="margin-bottom:10px"><button id="dsplit" aria-pressed="false">SKU별 나란히 보기</button><span class="mut" id="dmode"></span></div><div class="tw"><table id="tb"></table></div>
@@ -347,6 +348,7 @@ const tgLine=(v)=>({id:'tgLine',afterDatasetsDraw(ch){if(v==null)return;const x=
 const valLbl=(vals,fmt)=>({id:'valLbl',afterDatasetsDraw(ch){const m=ch.getDatasetMeta(0),c=ch.ctx;c.save();c.font='700 12px '+Chart.defaults.font.family;c.textBaseline='middle';
  m.data.forEach((b,i)=>{const t=fmt(vals[i]);const w=c.measureText(t).width;let px=b.x+6,col=css('--ink')||'#222';if(px+w>ch.chartArea.right){px=b.x-w-6;col='#fff'}c.fillStyle=col;c.fillText(t,px,b.y)});c.restore()}});
 const MX={
+ ord:{n:'구매건수',v:x=>x.eo,f:v=>(Math.round(v*10)/10)+'건',c:()=> '#13A38B',tip:'QSM 광고 주문(실제값)을 소재별로 나눈 구매 건수'},
  roas:{n:'ROAS',v:x=>x.r[2]?x.es/x.r[2]:null,f:pct,c:x=>roasCol(x),tip:'QSM 실결제 기준 추정'},
  cvr:{n:'전환율',v:x=>x.r[3]?x.eo/x.r[3]:null,f:pct,c:x=>cvrCol(x),tip:'QSM 주문(추정) ÷ 클릭'},
  ctr:{n:'CTR',v:x=>x.r[8]?x.r[10]/x.r[8]:null,f:v=>(v*100).toFixed(2)+'%',c:()=> '#1877F2',tip:'클릭 ÷ 노출'},
@@ -358,7 +360,9 @@ const MX={
 let OVM=['roas','cvr'];try{const v=JSON.parse(localStorage.getItem('so-ovm'));if(Array.isArray(v)&&v.length&&v.every(k=>MX[k]))OVM=v}catch(e){}
 document.addEventListener('click',e=>{const b=e.target.closest('#ovm button');if(!b)return;const m=b.dataset.m;OVM=OVM.includes(m)?(OVM.length>1?OVM.filter(x=>x!==m):OVM):[...OVM,m];try{localStorage.setItem('so-ovm',JSON.stringify(OVM))}catch(e){}render()});
 const cvrCol=x=>{const v=div(x.eo,x.r[3]);return v>=.04?'#3DBE7E':v>=.02?'#F5B544':'#F28B82'};
-function ovMet(act){const el=$('ovr');if(!el)return;$('ovm').innerHTML=Object.entries(MX).map(([k,o])=>`<button data-m="${k}" class="${OVM.includes(k)?'on':''}" title="${o.tip}">${o.n}</button>`).join('');
+function ovMet(act,ALL){const el=$('ovr');if(!el)return;
+ {const s=a=>(ALL||act).reduce((t,x)=>t+(+a(x)||0),0),o=s(x=>x.eo),sa=s(x=>x.es),c=s(x=>x.r[2]),k=s(x=>x.r[3]);
+  $('ovsum').innerHTML=`<span>총 구매 <b>${num(Math.round(o))}건</b></span><span>실판매 <b>${yen(sa)}</b></span><span>광고비 <b>${yen(c)}</b></span><span>ROAS <b class="${div(sa,c)>=TG?'good':div(sa,c)<1?'bad':'warn'}">${pct(div(sa,c))}</b></span><span>전환율 <b>${pct(div(o,k))}</b></span><span>CPA <b>${o>=.5?yen(c/o):'-'}</b></span>`}$('ovm').innerHTML=Object.entries(MX).map(([k,o])=>`<button data-m="${k}" class="${OVM.includes(k)?'on':''}" title="${o.tip}">${o.n}</button>`).join('');
  const K=OVM.filter(k=>MX[k]),one=K.length===1,k0=MX[K[0]];
  const it=act.filter(x=>K.some(k=>MX[k].v(x)!=null)).sort((a,b)=>{const va=k0.v(a),vb=k0.v(b);if(va==null)return 1;if(vb==null)return -1;return k0.lo?va-vb:vb-va});
  $('ovmn').textContent=(one?`막대 끝 숫자 = ${k0.n} · ${k0.tip}`:`여러 지표를 함께 볼 때 막대 길이는 지표마다 가장 큰 값 기준이에요(숫자는 실제 값) · ${k0.n} 순 정렬`)+(K.includes('roas')?' · 점선 = 목표 ROAS':'');
@@ -379,7 +383,7 @@ function metBar(id,items,val,fmt,col,tg){const el=$(id);if(!el)return;el.parentE
 let OVS={h:'광고비',g:'m',d:-1};
 function ovTable(ER,CRo){
  const act=ER.filter(x=>x.r[2]>0);
- ovMet(act);const el=$('ovt');if(!el)return;
+ ovMet(act,ER);const el=$('ovt');if(!el)return;
  $('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
  const mr=Math.max(TG*1.2,...ER.map(x=>x.r[2]?x.es/x.r[2]:0)),mc=Math.max(.01,...ER.map(x=>x.r[3]?x.eo/x.r[3]:0));
  const bar=(v,mx,col,tg)=>v==null?'-':`<div class="db${tg!=null?' t':''}"${tg!=null?` style="--tg:${Math.min(100,tg/mx*100)}%"`:''}><s><i style="width:${Math.min(100,v/mx*100)}%;background:${col}"></i></s><b>${pct(v)}</b></div>`;
