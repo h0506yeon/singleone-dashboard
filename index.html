@@ -83,8 +83,7 @@ a{color:var(--blue)}
  <div class="card" style="margin-bottom:14px"><h3>일별 전환율 · ROAS</h3><div class="fig sm"><canvas id="c3"></canvas></div></div>
  <div class="grid2"><div class="card"><h3>캠페인별 광고비 · ROAS<span class="tag">QSM 기준 추정</span> <small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov1"></canvas></div></div>
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov2"></canvas></div></div></div>
- <div class="grid2 eq"><div class="card"><h3>소재별 ROAS <small>점선 = 목표 · 막대 끝 숫자 = ROAS</small></h3><div class="fig tall"><canvas id="ovr"></canvas></div></div>
- <div class="card"><h3>소재별 전환율 <small>막대 끝 숫자 = 전환율 (주문 ÷ 클릭)</small></h3><div class="fig tall"><canvas id="ovc"></canvas></div></div></div>
+ <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><h3 style="margin:0">소재별 ROAS · 전환율 <small id="ovmn"></small></h3><div class="range" id="ovm" title="눌러서 켜고 끌 수 있어요 (둘 다 켜면 함께 보기)"><button data-m="roas">ROAS</button><button data-m="cvr">전환율</button></div></div><div class="fig tall"><canvas id="ovr"></canvas></div></div>
  <div class="card" style="margin-bottom:14px"><h3>소재별 전환율 · ROAS 표 <small id="ovtp"></small><span class="tag">QSM 기준 추정</span></h3><div class="tw"><table id="ovt"></table></div><div class="note">광고비 큰 순서. 주문·매출은 QSM 광고 주문(실결제)을 소재별 싱글원 전환 비중으로 나눈 추정치예요. 소재 이름 옆 빨간 표시는 꺼진 광고예요.</div></div>
 </section>
 <section id="daily" class="hide"><div class="card"><div class="range" style="margin-bottom:10px"><button id="dsplit" aria-pressed="false">SKU별 나란히 보기</button><span class="mut" id="dmode"></span></div><div class="tw"><table id="tb"></table></div>
@@ -346,13 +345,29 @@ function stTag(k){const o=(D.st||{})[k];if(!o)return '';const W={ADSET_PAUSED:'�
 const tgLine=(v)=>({id:'tgLine',afterDatasetsDraw(ch){if(v==null)return;const x=ch.scales.x.getPixelForValue(v),a=ch.chartArea,c=ch.ctx;if(x<a.left||x>a.right)return;c.save();c.strokeStyle='#E5484D';c.setLineDash([6,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();c.setLineDash([]);c.fillStyle='#E5484D';c.font='600 11px '+Chart.defaults.font.family;c.fillText('목표 '+pct(TG),x+4,a.top+10);c.restore()}});
 const valLbl=(vals,fmt)=>({id:'valLbl',afterDatasetsDraw(ch){const m=ch.getDatasetMeta(0),c=ch.ctx;c.save();c.font='700 12px '+Chart.defaults.font.family;c.textBaseline='middle';
  m.data.forEach((b,i)=>{const t=fmt(vals[i]);const w=c.measureText(t).width;let px=b.x+6,col=css('--ink')||'#222';if(px+w>ch.chartArea.right){px=b.x-w-6;col='#fff'}c.fillStyle=col;c.fillText(t,px,b.y)});c.restore()}});
+let OVM=['roas','cvr'];try{const v=JSON.parse(localStorage.getItem('so-ovm'));if(Array.isArray(v)&&v.length)OVM=v}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest('#ovm button');if(!b)return;const m=b.dataset.m;OVM=OVM.includes(m)?(OVM.length>1?OVM.filter(x=>x!==m):OVM):[...OVM,m];try{localStorage.setItem('so-ovm',JSON.stringify(OVM))}catch(e){}render()});
+const cvrCol=x=>{const v=div(x.eo,x.r[3]);return v>=.04?'#3DBE7E':v>=.02?'#F5B544':'#F28B82'};
+function ovMet(act){const el=$('ovr');if(!el)return;document.querySelectorAll('#ovm button').forEach(b=>b.classList.toggle('on',OVM.includes(b.dataset.m)));
+ const R1=OVM.includes('roas'),C1=OVM.includes('cvr'),both=R1&&C1;
+ const it=act.filter(x=>R1||x.r[3]>0).sort((a,b)=>R1?div(b.es,b.r[2])-div(a.es,a.r[2]):div(b.eo,b.r[3])-div(a.eo,a.r[3]));
+ $('ovmn').textContent=both?'진한 막대 = ROAS(아래 눈금) · 옅은 막대 = 전환율(위 눈금) · 점선 = 목표 ROAS':R1?'점선 = 목표 · 막대 끝 숫자 = ROAS':'막대 끝 숫자 = 전환율 (주문 ÷ 클릭) · 초록 4%↑ · 노랑 2%↑';
+ el.parentElement.style.height=Math.max(260,it.length*(both?44:30)+70)+'px';if(!it.length)return;
+ const ds=[],fm=[];
+ if(R1){ds.push({label:'ROAS',data:it.map(x=>div(x.es,x.r[2])*100),backgroundColor:it.map(roasCol),borderRadius:3,barThickness:both?15:18,xAxisID:'x'});fm.push(v=>pct(v/100))}
+ if(C1){ds.push({label:'전환율',data:it.map(x=>x.r[3]?div(x.eo,x.r[3])*100:0),backgroundColor:it.map(x=>cvrCol(x)+(both?'88':'')),borderColor:it.map(cvrCol),borderWidth:both?1.5:0,borderRadius:3,barThickness:both?15:18,xAxisID:R1?'x2':'x'});fm.push(v=>pct(v/100))}
+ const lbl={id:'lbl',afterDatasetsDraw(ch){const c=ch.ctx;c.save();c.font='700 12px '+Chart.defaults.font.family;c.textBaseline='middle';
+  ch.data.datasets.forEach((d,k)=>{ch.getDatasetMeta(k).data.forEach((b,i)=>{const t=(both?(k?'전환 ':'ROAS '):'')+fm[k](d.data[i]);const w=c.measureText(t).width;let px=b.x+6,col=css('--ink')||'#222';if(px+w>ch.chartArea.right){px=b.x-w-6;col='#fff'}c.fillStyle=col;c.fillText(t,px,b.y)})});c.restore()}};
+ const sc={x:{min:0,grace:'18%',position:'bottom',ticks:PT,title:{display:both,text:'ROAS'}},y:{ticks:{autoSkip:false}}};
+ if(R1&&C1)sc.x2={min:0,grace:'18%',position:'top',ticks:PT,grid:{drawOnChartArea:false},title:{display:true,text:'전환율'}};
+ chart('ovr',{type:'bar',data:{labels:it.map(x=>cut(x.r[0])),datasets:ds},plugins:[lbl,tgLine(R1?TG*100:null)],
+  options:{indexAxis:'y',layout:{padding:{right:10}},plugins:{legend:{display:false},tooltip:{callbacks:{title:k=>it[k[0].dataIndex].r[0],label:k=>{const x=it[k.dataIndex];return ['광고비 '+yen(x.r[2])+' · 클릭 '+num(x.r[3]),'주문(추정) '+x.eo.toFixed(1)+'건 · 매출(추정) '+yen(x.es),'ROAS '+pct(div(x.es,x.r[2]))+' · 전환율 '+pct(div(x.eo,x.r[3]))]}}}},scales:sc}})}
 function metBar(id,items,val,fmt,col,tg){const el=$(id);if(!el)return;el.parentElement.style.height=Math.max(260,items.length*30+50)+'px';if(!items.length)return;const v=items.map(val);
  chart(id,{type:'bar',data:{labels:items.map(x=>cut(x.r[0])),datasets:[{data:v.map(x=>x*100),backgroundColor:items.map(col),borderRadius:3,barThickness:18}]},plugins:[valLbl(v,fmt),tgLine(tg)],
  options:{indexAxis:'y',layout:{padding:{right:10}},plugins:{legend:{display:false},tooltip:{callbacks:{title:k=>items[k[0].dataIndex].r[0],label:k=>{const x=items[k.dataIndex];return ['광고비 '+yen(x.r[2])+' · 클릭 '+num(x.r[3]),'주문(추정) '+x.eo.toFixed(1)+'건 · 매출(추정) '+yen(x.es),'ROAS '+pct(div(x.es,x.r[2]))+' · 전환율 '+pct(div(x.eo,x.r[3]))]}}}},scales:{x:{min:0,grace:'15%',ticks:PT},y:{ticks:{autoSkip:false}}}}})}
 function ovTable(ER,CRo){
  const act=ER.filter(x=>x.r[2]>0);
- metBar('ovr',act.slice().sort((a,b)=>div(b.es,b.r[2])-div(a.es,a.r[2])),x=>div(x.es,x.r[2]),pct,roasCol,TG*100);
- metBar('ovc',act.filter(x=>x.r[3]>0).sort((a,b)=>div(b.eo,b.r[3])-div(a.eo,a.r[3])),x=>div(x.eo,x.r[3]),pct,x=>{const v=div(x.eo,x.r[3]);return v>=.04?'#3DBE7E':v>=.02?'#F5B544':'#F28B82'},null);const el=$('ovt');if(!el)return;$('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
+ ovMet(act);const el=$('ovt');if(!el)return;$('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
  const rc=v=>v==null?'':v>=TG?'good':v<1?'bad':'warn',mr=Math.max(TG*1.2,...ER.map(x=>x.r[2]?x.es/x.r[2]:0)),mc=Math.max(.01,...ER.map(x=>x.r[3]?x.eo/x.r[3]:0));
  el.innerHTML='<tr>'+['소재','광고비','클릭','CPC','주문(추정)','전환율','매출(추정)','ROAS','CPA','싱글원 전환'].map(x=>`<th>${x}</th>`).join('')+'</tr>'+
  (ER.map(x=>{const ro=x.r[2]?x.es/x.r[2]:null;return `<tr><td class="tl">${soLink(x.r[0])}${stTag(x.r[6]+'|'+x.r[0])}</td><td>${yen(x.r[2])}</td><td>${num(x.r[3])}</td><td>${x.r[3]?yen(x.r[2]/x.r[3]):'-'}</td><td><b>${x.eo.toFixed(1)}</b></td><td>${x.r[3]?`<div class="db"><s><i style="width:${Math.min(100,x.eo/x.r[3]/mc*100)}%;background:${(x.eo/x.r[3])>=.04?'#3DBE7E':(x.eo/x.r[3])>=.02?'#F5B544':'#F28B82'}"></i></s><b>${pct(x.eo/x.r[3])}</b></div>`:'-'}</td><td>${yen(x.es)}</td><td class="${rc(ro)}">${ro==null?'-':`<div class="db t" style="--tg:${Math.min(100,TG/mr*100)}%"><s><i style="width:${Math.min(100,ro/mr*100)}%;background:${roasCol(x)}"></i></s><b>${pct(ro)}</b></div>`}</td><td>${x.eo>=.5?yen(x.r[2]/x.eo):'-'}</td><td class="mut">${num(x.r[4])}</td></tr>`}).join('')||'<tr><td colspan="10" class="mut tl">이 기간 소재 데이터가 없어요.</td></tr>')}
