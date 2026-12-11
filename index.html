@@ -31,7 +31,7 @@ main>.top{position:sticky;top:0;z-index:5;background:var(--card);margin:0 -24px 
 .range button:hover{background:var(--th)}
 .range input{font-size:16px;font-weight:400;padding:0 8px;cursor:text}.range button.on{background:var(--blue3);border-color:var(--blue);color:var(--blue)}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .kpis .card{border:0;border-radius:0;box-shadow:none;border-right:1px solid var(--line);margin:0}.kpis .card:last-child{border-right:0}
 .card{background:var(--card);border-radius:8px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.06);border:1px solid var(--line)}
 .k .l{font-size:12px;color:var(--mut);font-weight:600}.k .v{font-size:clamp(20px,2vw,26px);font-weight:700;margin-top:6px;white-space:nowrap}.k .s{font-size:12px;color:var(--mut);margin-top:4px}
@@ -157,7 +157,7 @@ function render(){
  const days=dates.filter(inR).map(d=>day(d,PF)),tot=agg(days),m=met(tot);
  $('per').textContent=`${R.f} ~ ${R.t} · ${PF||'통합(전 제품)'} · QSM 실주문 × 싱글원 광고비`;
  document.querySelectorAll('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===PF));
- $('kpis').innerHTML=[['광고비',yen(tot.cost),'클릭 '+num(tot.clk)+' · CPC '+yen(div(tot.cost,tot.clk))],['광고 주문 (QSM)',num(tot.ao)+'건','싱글원 집계 '+num(tot.sc)+'건'],['전환율',pct(m.cvr),'광고 주문 ÷ 클릭'],['ROAS',`<span class="${m.roas>=TG?'good':m.roas<1?'bad':'warn'}">${pct(m.roas)}</span>`,`목표 ${pct(TG)} · 달성 ${pct(div(m.roas,TG))} · 판매가 기준 ${pct(m.roasp)}`],['CPA',yen(m.cpa),'광고비 ÷ 광고 주문']]
+ $('kpis').innerHTML=[['광고비',yen(tot.cost),'클릭 '+num(tot.clk)+' · CPC '+yen(div(tot.cost,tot.clk))],['광고 주문 (QSM)',num(tot.ao)+'건','싱글원 집계 '+num(tot.sc)+'건'],['광고 실판매금액',yen(tot.as),'실결제 기준 · 판매가 '+yen(tot.ap)+' · 전체 '+yen(tot.ts)],['전환율',pct(m.cvr),'광고 주문 ÷ 클릭'],['ROAS',`<span class="${m.roas>=TG?'good':m.roas<1?'bad':'warn'}">${pct(m.roas)}</span>`,`목표 ${pct(TG)} · 달성 ${pct(div(m.roas,TG))} · 판매가 기준 ${pct(m.roasp)}`],['CPA',yen(m.cpa),'광고비 ÷ 광고 주문']]
   .map(x=>`<div class="card k"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
  charts.forEach(c=>c.destroy());charts=[];
  const ink=css('--mut'),grid=css('--line'),blue='#1877F2',b2=css('--blue2'),good=css('--good');
