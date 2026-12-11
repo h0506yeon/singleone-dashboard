@@ -459,11 +459,19 @@ function renderCamp(){
  else{$('crt').innerHTML='';$('crn').textContent='소재별 데이터는 다음 자동 수집 때부터 채워져요.'}
  const prod=p=>{const rs=C.rows.filter(r=>r[1]===p),cost=rs.reduce((a,r)=>a+r[2],0),clk=rs.reduce((a,r)=>a+r[3],0),q=qsmBy(C.f,C.t,p);return {p,n:rs.map(r=>r[0]),cost,clk,...q}};
  const ps=P.map(prod),all={p:'전체',n:[],cost:ps.reduce((a,x)=>a+x.cost,0),clk:ps.reduce((a,x)=>a+x.clk,0),...qsmBy(C.f,C.t)};
- const pr=(x,cls)=>`<tr class="${cls||''}"><td>${esc(x.p)}${x.n.length?`<div class="mut">${x.n.map(esc).join(', ')}</div>`:''}</td><td>${yen(x.cost)}</td><td>${num(x.clk)}</td><td>${num(x.ao)}</td><td>${yen(x.as)}</td><td>${pct(div(x.ao,x.clk))}</td><td class="${div(x.as,x.cost)>=1?'good':'bad'}">${pct(div(x.as,x.cost))}</td><td>${pct(div(x.ap,x.cost))}</td><td>${x.ao?yen(x.cost/x.ao):'-'}</td><td>${num(x.to)}</td><td>${pct(div(x.ts,x.cost))}</td></tr>`;
- const hd='<tr>'+['제품','광고비','클릭','광고 주문','광고 매출','전환율','ROAS','ROAS(판매가)','CPA','전체 주문','전체 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+ const impOf=p=>(D.cd||[]).filter(r=>r[0]>=C.f&&r[0]<=C.t&&(!p||r[2]===p)).reduce((a,r)=>a+(+r[3]||0),0);ps.forEach(x=>x.imp=impOf(x.p));all.imp=impOf('');
+ const qr=[...ps,all].map(x=>div(x.as,x.cost)),mr=Math.max(TG*1.2,...qr),mc=Math.max(.01,...[...ps,all].map(x=>div(x.ao,x.clk)));
+ const bar=(v,mx,col,tg)=>!isFinite(v)||v==null?'-':`<div class="db${tg!=null?' t':''}"${tg!=null?` style="--tg:${Math.min(100,tg/mx*100)}%"`:''}><s><i style="width:${Math.min(100,v/mx*100)}%;background:${col}"></i></s><b>${pct(v)}</b></div>`;
+ const rcol=v=>v>=TG?'#3DBE7E':v<1?'#F28B82':'#F5B544',ccol=v=>v>=.04?'#3DBE7E':v>=.02?'#F5B544':'#F28B82';
+ const pr=(x,cls)=>{const ro=x.cost?div(x.as,x.cost):null,cv=x.clk?div(x.ao,x.clk):null;return `<tr class="${cls||''}"><td class="tl">${esc(x.p)}${x.n.length?`<div class="mut">${x.n.map(esc).join(', ')}</div>`:''}</td>`
+  +`<td>${yen(x.cost)}</td><td>${x.imp?num(x.imp):'-'}</td><td>${num(x.clk)}</td><td>${x.imp?((x.clk/x.imp)*100).toFixed(2)+'%':'-'}</td><td>${x.clk?yen(x.cost/x.clk):'-'}</td>`
+  +`<td><b>${num(x.ao)}</b></td><td>${cv==null?'-':bar(cv,mc,ccol(cv))}</td><td><b>${yen(x.as)}</b></td><td class="${ro==null?'':ro>=TG?'good':ro<1?'bad':'warn'}">${ro==null?'-':bar(ro,mr,rcol(ro),TG)}</td><td>${x.ao?yen(x.cost/x.ao):'-'}</td>`
+  +`<td>${num(x.to)}</td><td>${yen(x.ts)}</td><td>${x.cost?pct(div(x.ts,x.cost)):'-'}</td><td class="mut">${yen(x.ap)}</td><td class="mut">${x.cost?pct(div(x.ap,x.cost)):'-'}</td></tr>`};
+ const hd='<tr class="grp"><th></th><th colspan="5">Meta 광고 노출 · 싱글원 원문</th><th colspan="5">광고 주문 · 큐텐 QSM 실주문 (실제값)</th><th colspan="3">전체 주문 (광고 + 비광고)</th><th colspan="2">판매가 기준 · 참고</th></tr><tr>'
+  +['제품','광고비','노출','클릭','CTR','CPC','광고 주문','전환율','광고 실판매','ROAS','CPA','전체 주문','전체 실판매','전체 ROAS','광고 판매가','판매가 ROAS'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
  $('cq').innerHTML=hd+ps.map(x=>pr(x)).join('')+pr(all,'tot');
  $('pt').innerHTML=hd+ps.map(x=>pr({...x,n:[]})).join('')+pr(all,'tot');
- $('pnote').textContent=`기간: ${per}. 제품별 광고비는 싱글원 캠페인 단위로만 나뉘어서, 캠페인 일별 데이터가 없는 기간은 캠페인 합계 기간(${D.cp[0]} ~ ${D.cp[1]}) 기준으로 계산해요. 광고 주문 = QSM 外部広告 '${D.channel}' 주문.`;
+ $('pnote').textContent=`기간: ${per}. 금액은 모두 주문마다 실제 결제된 금액(실결제) 기준이에요. 판매가는 할인 전 금액이라 참고로만 흐리게 보여요. 제품별 광고비는 싱글원 캠페인 단위로만 나뉘어서, 캠페인 일별 데이터가 없는 기간은 캠페인 합계 기간(${D.cp[0]} ~ ${D.cp[1]}) 기준으로 계산해요. 광고 주문 = QSM 外部広告 '${D.channel}' 주문.`;
 }
 document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>preset(+b.dataset.d));
 $('f').onchange=()=>setRange($('f').value,R.t);$('t').onchange=()=>setRange(R.f,$('t').value);
