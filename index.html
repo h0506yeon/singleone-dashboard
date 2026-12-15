@@ -242,7 +242,7 @@ function hbar(id,E){if(!E.length)return;chart(id,{type:'bar',data:{labels:E.map(
  options:{indexAxis:'y',layout:{padding:{right:8}},plugins:{legend:{display:false},tooltip:{callbacks:{title:k=>E[k[0].dataIndex].r[0],label:k=>{const x=E[k.dataIndex];return ['광고비 '+yen(x.r[2]),'추정 ROAS '+pct(div(x.es,x.r[2])),'QSM 주문(배분) '+x.eo.toFixed(1)+'건','CPA '+(x.eo>=.5?yen(x.r[2]/x.eo):'-')]}}}},scales:{x:{ticks:YT,grace:'22%'}}}})}
 function campBar(id,E){hbar(id,E.slice(0,10))}
 function topCre(id,ER){hbar(id,ER.slice(0,10))}
-function bubble(id,ER){if(!ER.length)return;const pts=p=>ER.filter(x=>x.r[1]===p&&x.r[2]>0).map(x=>({x:x.r[2],y:div(x.es,x.r[2])*100,r:Math.min(28,4+Math.sqrt(x.eo)*4),n:x.r[0],eo:x.eo}));
+function bubble(id,ER){if(!ER.length)return;const pts=p=>ER.filter(x=>x.r[1]===p&&x.r[2]>0&&!isLow(x,div(x.es,x.r[2]))).map(x=>({x:x.r[2],y:div(x.es,x.r[2])*100,r:Math.min(28,4+Math.sqrt(x.eo)*4),n:x.r[0],eo:x.eo}));
  const mx=Math.max(...ER.map(x=>x.r[2]),1);
  chart(id,{type:'bubble',data:{datasets:[...P.map((p,i)=>({label:p,data:pts(p),backgroundColor:(i?'#13A38B':'#1877F2')+'99',borderColor:i?'#13A38B':'#1877F2'})),{type:'line',label:'목표 ROAS',data:[{x:0,y:TG*100},{x:mx,y:TG*100}],borderColor:css('--bad'),borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
  options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>{const d=k.raw;return [d.n,'광고비 '+yen(d.x)+' · ROAS '+d.y.toFixed(1)+'%','QSM 주문(배분) '+d.eo.toFixed(1)+'건']}}}},scales:{x:{ticks:YT,title:{display:true,text:'광고비'}},y:{min:0,ticks:PT,title:{display:true,text:'추정 ROAS'}}}}})}
@@ -280,7 +280,7 @@ document.querySelectorAll('#cmet button').forEach(b=>b.onclick=()=>{const m=b.da
 let TG=2;try{const v=+localStorage.getItem('so-target');if(v>=0.5&&v<=10)TG=v}catch(e){}
 $('tg').value=Math.round(TG*100);
 $('tg').onchange=()=>{const v=+$('tg').value;if(!(v>=50&&v<=1000)){$('tg').value=Math.round(TG*100);return}TG=v/100;try{localStorage.setItem('so-target',String(TG))}catch(e){}render()};
-const VMIN=5000;
+const VMIN=5000;const LOWC=3000;const isLow=(x,v)=>x.r[2]<LOWC&&v!=null&&v>=10;const lowTd=(x,v)=>`<td class="mut" title="광고비 ${yen(x.r[2])}로 너무 적어 ROAS가 비정상적으로 크게 나와요(${pct(v)}). 광고비 ¥3,000 미만·ROAS 1,000% 이상은 숫자 대신 이렇게 표시">광고비 적음</td>`;
 function verdict(x){const c=x.r[2],v=c?x.es/c:0;if(c<VMIN&&x.eo<1)return '보류';if(v<1)return '중단';if(v<TG)return '개선';return x.eo>=2?'확대':'유망'}
 function plan(ERall){const ps=PF?[PF]:P,V=['확대','유망','개선','중단','보류'],H=['제품','현재 ROAS','목표','부족분','중단 소재 끄면','끈 예산을 확대 소재로','확대','유망','개선','중단','보류'];let li='';
  const rows=ps.map(p=>{const g=ERall.filter(x=>x.r[1]===p),C=g.reduce((a,x)=>a+x.r[2],0),S=g.reduce((a,x)=>a+x.es,0);if(!C)return '';
@@ -336,9 +336,9 @@ const COLS=[
  {h:'큐텐 실주문(추정)',v:x=>x.eo,f:(x,v)=>`<td><b>${v.toFixed(1)}</b></td>`},
  {h:'추정 매출',v:x=>x.es,f:(x,v)=>`<td>${yen(v)}</td>`},
  {h:'추정 전환율',v:x=>x.r[3]?x.eo/x.r[3]:null,f:(x,v)=>`<td>${v==null?'-':pct(v)}</td>`},
- {h:'추정 ROAS',v:x=>x.r[2]?x.es/x.r[2]:null,f:(x,v)=>v==null?'<td class="mut">-</td>':`<td class="${v>=TG?'good':v<1?'bad':'warn'}">${pct(v)}</td>`},
+ {h:'추정 ROAS',v:x=>x.r[2]?x.es/x.r[2]:null,f:(x,v)=>isLow(x,v)?lowTd(x,v):v==null?'<td class="mut">-</td>':`<td class="${v>=TG?'good':v<1?'bad':'warn'}">${pct(v)}</td>`},
  {h:'추정 CPA',up:1,v:x=>x.eo>=.5&&x.r[2]?x.r[2]/x.eo:null,f:(x,v)=>`<td>${v==null?'-':yen(v)}</td>`},
- {h:'싱글원 ROAS',v:x=>x.r[2]?x.r[5]/x.r[2]:null,f:(x,v)=>`<td class="mut">${v==null?'-':pct(v)}</td>`}];
+ {h:'싱글원 ROAS',v:x=>x.r[2]?x.r[5]/x.r[2]:null,f:(x,v)=>isLow(x,v)?lowTd(x,v):`<td class="mut">${v==null?'-':pct(v)}</td>`}];
 const fmtT=t=>t?t.slice(5,16).replace('-','/'):'';
 function stTag(k){const o=(D.st||{})[k];if(!o)return '';const W={ADSET_PAUSED:'세트 꺼짐',CAMPAIGN_PAUSED:'캠페인 꺼짐',PAUSED:'꺼짐'};
  if(o.s==='ACTIVE')return o.on?`<span class="onn" title="다시 켜진 것을 확인한 시각">켜짐 · ${fmtT(o.on)} 확인</span>`:'';
@@ -368,7 +368,7 @@ function ovMet(act,ALL){const el=$('ovr');if(!el)return;
  $('ovmn').textContent=(one?`막대 끝 숫자 = ${k0.n} · ${k0.tip}`:`여러 지표를 함께 볼 때 막대 길이는 지표마다 가장 큰 값 기준이에요(숫자는 실제 값) · ${k0.n} 순 정렬`)+(K.includes('roas')?' · 점선 = 목표 ROAS':'');
  const bt=one?18:Math.max(12,Math.min(15,44/K.length));
  el.parentElement.style.height=Math.max(260,it.length*(one?30:K.length*bt+14)+70)+'px';if(!it.length)return;
- const ds=K.map((k,j)=>{const M=MX[k],v=it.map(M.v),mx=Math.max(...v.map(x=>x||0),k==='roas'?TG*1.15:0)||1;return {label:M.n,raw:v,fmt:M.f,data:v.map(x=>x==null?0:(one?x:x/mx*100)),backgroundColor:it.map(x=>M.c(x)+(j?'BB':'')),borderRadius:3,barThickness:bt,_mx:mx}});
+ const ds=K.map((k,j)=>{const M=MX[k],v=it.map(x=>{const y=M.v(x);return k==='roas'&&isLow(x,y)?null:y}),mx=Math.max(...v.map(x=>x||0),k==='roas'?TG*1.15:0)||1;return {label:M.n,raw:v,fmt:M.f,data:v.map(x=>x==null?0:(one?x:x/mx*100)),backgroundColor:it.map(x=>M.c(x)+(j?'BB':'')),borderRadius:3,barThickness:bt,_mx:mx}});
  const lbl={id:'lbl',afterDatasetsDraw(ch){const c=ch.ctx;c.save();c.font=(one?'700 12px ':'700 11px ')+Chart.defaults.font.family;c.textBaseline='middle';
   ch.data.datasets.forEach((d,k)=>{ch.getDatasetMeta(k).data.forEach((b,i)=>{const r=d.raw[i];const t=(one?'':d.label+' ')+(r==null?'-':d.fmt(r));const w=c.measureText(t).width;let px=b.x+6,col=css('--ink')||'#222';if(px+w>ch.chartArea.right){px=b.x-w-6;col='#fff'}c.fillStyle=col;c.fillText(t,px,b.y)})});c.restore()}};
  const tg=K.includes('roas')?(one?TG:TG/ds[K.indexOf('roas')]._mx*100):null;
@@ -385,7 +385,7 @@ function ovTable(ER,CRo){
  const act=ER.filter(x=>x.r[2]>0);
  ovMet(act,ER);const el=$('ovt');if(!el)return;
  $('ovtp').textContent=CRo.f?`${CRo.f} ~ ${CRo.t}`:'';
- const mr=Math.max(TG*1.2,...ER.map(x=>x.r[2]?x.es/x.r[2]:0)),mc=Math.max(.01,...ER.map(x=>x.r[3]?x.eo/x.r[3]:0));
+ const mr=Math.max(TG*1.2,...ER.map(x=>x.r[2]>=LOWC?x.es/x.r[2]:0)),mc=Math.max(.01,...ER.map(x=>x.r[3]?x.eo/x.r[3]:0));
  const bar=(v,mx,col,tg)=>v==null?'-':`<div class="db${tg!=null?' t':''}"${tg!=null?` style="--tg:${Math.min(100,tg/mx*100)}%"`:''}><s><i style="width:${Math.min(100,v/mx*100)}%;background:${col}"></i></s><b>${pct(v)}</b></div>`;
  const C=[
   {h:'소재',v:x=>x.r[0],f:x=>`<td class="tl">${soLink(x.r[0])}${stTag(x.r[6]+'|'+x.r[0])}</td>`},
@@ -398,12 +398,12 @@ function ovTable(ER,CRo){
   {h:'주문',g:'q',v:x=>x.eo,f:(x,v)=>`<td><b>${v.toFixed(1)}</b></td>`},
   {h:'전환율',g:'q',v:MX.cvr.v,f:(x,v)=>`<td>${bar(v,mc,cvrCol(x))}</td>`},
   {h:'매출(실결제)',g:'q',v:x=>x.es,f:(x,v)=>`<td>${yen(v)}</td>`},
-  {h:'ROAS',g:'q',v:MX.roas.v,f:(x,v)=>`<td class="${v==null?'':v>=TG?'good':v<1?'bad':'warn'}">${bar(v,mr,roasCol(x),TG)}</td>`},
+  {h:'ROAS',g:'q',v:MX.roas.v,f:(x,v)=>isLow(x,v)?lowTd(x,v):`<td class="${v==null?'':v>=TG?'good':v<1?'bad':'warn'}">${bar(v,mr,roasCol(x),TG)}</td>`},
   {h:'CPA',g:'q',lo:1,v:MX.cpa.v,f:(x,v)=>`<td>${v==null?'-':yen(v)}</td>`},
   {h:'장바구니',g:'s',v:x=>x.r[9],f:(x,v)=>`<td class="mut">${v==null?'-':num(v)}</td>`},
   {h:'장바구니율',g:'s',v:MX.atc.v,f:(x,v)=>`<td class="mut">${v==null?'-':pct(v)}</td>`},
   {h:'전환',g:'s',v:x=>x.r[4],f:(x,v)=>`<td class="mut">${num(v)}</td>`},
-  {h:'ROAS',g:'s',v:x=>x.r[2]?x.r[5]/x.r[2]:null,f:(x,v)=>`<td class="mut">${v==null?'-':pct(v)}</td>`}];
+  {h:'ROAS',g:'s',v:x=>x.r[2]?x.r[5]/x.r[2]:null,f:(x,v)=>isLow(x,v)?lowTd(x,v):`<td class="mut">${v==null?'-':pct(v)}</td>`}];
  const ci=C.findIndex(c=>c.h===OVS.h&&c.g===OVS.g),c=C[ci<0?1:ci];
  const it=ER.slice().sort((a,b)=>{const va=c.v(a),vb=c.v(b);if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;return (typeof va==='string'?va.localeCompare(vb):va-vb)*OVS.d});
  const grp='<tr class="grp"><th></th><th colspan="6">Meta 광고 노출 · 싱글원 원문</th><th colspan="5">큐텐 QSM 실주문 기준 (역산)</th><th colspan="4">싱글원 자체 집계 · 참고</th></tr>';
