@@ -46,7 +46,8 @@ tr:hover td{background:#F7F8FA}
 tr.tot td{font-weight:700;background:var(--th);border-top:1px solid var(--line2)}tr.sub td{background:#FAFBFC;font-weight:600}
 .card:has(table){padding:0;overflow:hidden}.card:has(table)>h3,.card:has(table)>.top,.card:has(table)>.range{margin:0;padding:14px 16px 12px}.card:has(table)>.note,.card:has(table)>div>.note{padding:0 16px 14px}.card:has(table)>#pll{padding:0 16px}
 .scroll{overflow-x:auto}.tw{max-height:600px;overflow:auto}.tw th{position:sticky;top:0;z-index:2}.tw th:first-child{z-index:3}
-.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.good{color:var(--good);font-weight:600}
+.setl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.setl button{border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.setl button.on{background:var(--ink,#222);color:var(--bg,#fff)}.setl button small{opacity:.65;margin-left:4px}.dl{font-size:12px;margin-left:4px}.dl.up{color:var(--bad)}.dl.dn{color:var(--good)}.dl.upg{color:var(--good)}.dl.dng{color:var(--bad)}.dl.n{color:var(--mut,#888)}.bad{color:var(--bad);font-weight:600}
 .note{font-size:13px;color:var(--mut);margin-top:12px;line-height:1.65}
 .bars{display:grid;gap:12px}.bar .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.bar .tr{height:10px;background:var(--th);border-radius:5px;margin-top:5px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--blue);border-radius:5px}
 .tag{display:inline-block;background:var(--blue3);color:var(--blue);border-radius:4px;padding:1px 6px;font-size:11px;margin-left:6px;font-weight:600;vertical-align:2px}
@@ -87,6 +88,7 @@ table .grp th{font-size:11px;color:var(--mut);font-weight:600;text-align:center;
  <div class="card"><h3>소재 광고비 TOP 10<small>초록 = 목표 이상 · 노랑 = 100% 이상 · 빨강 = 100% 미만</small></h3><div class="fig"><canvas id="ov2"></canvas></div></div></div>
  <div class="card" style="margin-bottom:14px"><div class="top" style="margin:0 0 10px"><div><h3 style="margin:0">소재별 지표 비교 <small id="ovmn"></small></h3><div id="ovsum" class="ovsum"></div></div><div class="range" id="ovm" title="눌러서 켜고 끌 수 있어요 (둘 다 켜면 함께 보기)"><button data-m="roas">ROAS</button><button data-m="cvr">전환율</button></div></div><div class="fig tall"><canvas id="ovr"></canvas></div></div>
  <div class="card" style="margin-bottom:14px"><h3>소재별 성과 표 <small id="ovtp"></small><span class="tag">QSM 기준 추정</span></h3><div class="tw"><table id="ovt"></table></div><div class="note" id="ovtn"></div></div>
+ <div class="card" style="margin-bottom:14px"><h3>세트별 날짜 추이 <small>세트를 누르면 날짜별 ROAS · 광고비 · CPC와 전날 대비 증감이 열려요</small><span class="tag">QSM 기준 추정</span></h3><div id="setl" class="setl"></div><div id="setd"></div><div class="note" id="setn"></div></div>
 </section>
 <section id="daily" class="hide"><div class="card"><div class="range" style="margin-bottom:10px"><button id="dsplit" aria-pressed="false">SKU별 나란히 보기</button><span class="mut" id="dmode"></span></div><div class="tw"><table id="tb"></table></div>
 <div class="note" id="dnote"></div></div></section>
@@ -413,6 +415,33 @@ function ovTable(ER,CRo){
  $('ovtn').innerHTML=`<b>주문·전환율·매출·ROAS·CPA</b>는 큐텐 QSM 광고 주문(실결제, 실제값)을 소재별 싱글원 전환 비중으로 나눠 역산한 값이에요(싱글원 숫자는 비중에만 써요). <b>노출·클릭·CTR·CPC·CPM</b>은 큐텐에 없는 Meta 노출 지표라 싱글원 원문 그대로예요. 흐린 열은 싱글원이 직접 센 값이라 실제보다 크게 잡히는 경향이 있어 참고만 하세요.`
   +(CRo.noimp?' 이 기간은 소재별 노출·장바구니 기록이 없어요(12/11부터 수집).':CRo.partial?` 노출·CTR·CPM·장바구니는 기록이 있는 ${CRo.partial.join(', ')}만으로 계산했어요.`:'')+(CRo.ie?' 12/11 소재별 노출·장바구니는 캠페인 합계를 클릭 비중으로 나눈 추정치예요.':'');
 }
+let SETSEL=null;
+function setOf(a){return String(a).split(' / ')[0]}
+function renderSets(){const el=$('setl');if(!el||!D.crd)return;
+ const rows=D.crd.filter(r=>!PF||r[3]===PF),tot={};rows.forEach(r=>{const s=setOf(r[2]);tot[s]=(tot[s]||0)+(+r[4]||0)});
+ const sets=Object.keys(tot).filter(s=>tot[s]>0).sort((a,b)=>tot[b]-tot[a]);
+ if(SETSEL&&!sets.includes(SETSEL))SETSEL=null;
+ el.innerHTML=sets.map(s=>`<button data-s="${esc(s)}" class="${s===SETSEL?'on':''}">${esc(s)}<small>${yen(tot[s])}</small></button>`).join('')||'<span class="mut">세트 데이터가 없어요.</span>';
+ el.onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;SETSEL=SETSEL===b.dataset.s?null:b.dataset.s;renderSets()};
+ $('setn').textContent='ROAS·주문은 그날 QSM 광고 주문(실결제)을 소재별 싱글원 전환 비중으로 나눠 세트별로 더한 추정치예요. 광고비·클릭·CPC는 싱글원 원문이에요. 증감은 전날 대비이고, 오늘은 지금까지 값이에요.';
+ const out=$('setd');if(!SETSEL){out.innerHTML='';return}
+ const days=[...new Set(D.crd.map(r=>r[0]))].sort(),res=[];
+ days.forEach(d=>{const dr=D.crd.filter(r=>r[0]===d);const o={d,cost:0,clk:0,imp:0,eo:0,es:0,sc:0,ss:0,has:0};
+  [...new Set(dr.map(r=>r[3]))].forEach(p=>{const g=dr.filter(r=>r[3]===p),q=qsmBy(d,d,p),S=i=>g.reduce((a,r)=>a+(+r[i]||0),0),sc=S(6),cc=S(5),ss=S(7);
+   g.forEach(r=>{if(setOf(r[2])!==SETSEL)return;o.has=1;const wo=sc?div(r[6],sc):cc?div(r[5],cc):0,ws=ss?div(r[7],ss):wo;
+    o.cost+=+r[4]||0;o.clk+=+r[5]||0;o.imp+=+r[8]||0;o.sc+=+r[6]||0;o.ss+=+r[7]||0;o.eo+=q.ao*wo;o.es+=q.as*ws})});
+  if(o.has&&(o.cost||o.clk))res.push(o)});
+ const roas=x=>x.cost?x.es/x.cost:null,cpc=x=>x.clk?x.cost/x.clk:null;
+ const dl=(v,p,kind,isPct)=>{if(v==null||p==null)return '';const df=v-p;if(Math.abs(df)<(isPct?.005:.5))return '<span class="dl n">–</span>';
+  const up=df>0,cls=kind==='n'?'n':kind==='good'?(up?'upg':'dng'):(up?'up':'dn');
+  return `<span class="dl ${cls}">${up?'▲':'▼'}${isPct?Math.round(Math.abs(df)*100)+'%p':yen(Math.abs(df))}</span>`};
+ const today=lastDay();
+ out.innerHTML=`<div class="tw"><table><tr><th>날짜</th><th>광고비</th><th>노출</th><th>클릭</th><th>CPC</th><th>주문(추정)</th><th>매출(실결제)</th><th>ROAS</th><th class="mut">싱글원 전환</th></tr>`
+  +res.map((x,i)=>{const p=res[i-1],r=roas(x),rp=p?roas(p):null,c=cpc(x),cp=p?cpc(p):null;
+   return `<tr><td class="tl">${x.d.slice(5).replace('-','/')}${x.d===today?' <span class="mut">(진행 중)</span>':''}</td><td>${yen(x.cost)}${dl(x.cost,p&&p.cost,'n')}</td><td>${x.imp?num(x.imp):'-'}</td><td>${num(x.clk)}</td>`
+   +`<td>${c==null?'-':yen(c)}${dl(c,cp,'bad')}</td><td>${x.eo.toFixed(1)}</td><td>${yen(x.es)}</td>`
+   +`<td class="${r==null?'':r>=TG?'good':r<1?'bad':'warn'}">${r==null?'-':pct(r)}${dl(r,rp,'good',1)}</td><td class="mut">${num(x.sc)}</td></tr>`}).join('')
+  +`</table></div>`}
 function stable(id){const T=TBL[id],s=SORT[id],cols=[{h:T.first,v:x=>x.r[0]},...COLS],c=cols[s.k];
  const it=T.items.slice().sort((a,b)=>{const va=c.v(a),vb=c.v(b);if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;return (typeof va==='string'?String(va).localeCompare(vb):va-vb)*s.d});
  $(id).innerHTML='<tr>'+cols.map((c,i)=>`<th data-k="${i}" class="sort${i===s.k?' on':''}" aria-sort="${i===s.k?(s.d>0?'ascending':'descending'):'none'}" title="눌러서 정렬">${c.h}${i===s.k?(s.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>'
@@ -443,7 +472,7 @@ function renderCamp(){
  const CRo=creRows(C.f,C.t),CR=CRo.rows;
  const ERall=CR.length?est(CR.map(r=>[r[2],r[3],r[4],r[5],r[6],r[7],r[0],r[1],r[8],r[9],r[10],r[11]]),CRo.f,CRo.t).sort((a,b)=>b.r[2]-a.r[2]):[];
  const fp=x=>!PF||x.r[1]===PF,E=Eall.filter(fp),ER=ERall.filter(fp);
- campBar('ov1',E);topCre('ov2',ER);ovTable(ER,CRo);window.PLR=CRo.f?`소재 ${CRo.f} ~ ${CRo.t}`:'';
+ campBar('ov1',E);topCre('ov2',ER);ovTable(ER,CRo);try{renderSets()}catch(err){}window.PLR=CRo.f?`소재 ${CRo.f} ~ ${CRo.t}`:'';
  document.querySelectorAll('#pf button').forEach(b=>b.classList.toggle('on',b.dataset.p===PF));
  const sum=(A,i)=>A.reduce((a,x)=>a+(+x.r[i]||0),0),tot={r:['합계','',sum(E,2),sum(E,3),sum(E,4),sum(E,5)],eo:E.reduce((a,x)=>a+x.eo,0),es:E.reduce((a,x)=>a+x.es,0)};
  const cn=CN();
