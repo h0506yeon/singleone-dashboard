@@ -104,7 +104,7 @@ table .grp th{font-size:11px;color:var(--mut);font-weight:600;text-align:center;
  <div class="card" style="margin-bottom:14px"><h3>목표 ROAS 달성 플랜 <small id="plper"></small></h3><div class="scroll"><table id="plt"></table></div><div id="pll" class="note" style="font-size:14px;color:var(--ink)"></div><div class="note" id="pln"></div></div>
  <div class="card" style="margin-bottom:14px"><h3>소재별 성과<span class="tag">추정</span></h3><div class="tw"><table id="crt"></table></div><div class="note" id="crn"></div></div>
  <div class="card" style="margin-bottom:14px"><h3>제품 묶음 · QSM 실주문 기준 (실제값)</h3><div class="scroll"><table id="cq"></table></div>
- <div class="note"><b>캠페인 이름을 누르면</b> 그 캠페인의 일별·시간별 추정 성과를 볼 수 있어요.<br><b>추정 방법</b> · QSM 주문에는 外部広告(유입 채널)만 남고 캠페인·소재 이름은 남지 않아요. 그래서 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인·소재들에 싱글원 전환 수 비중대로, 광고 매출은 싱글원 매출 비중대로 나눴어요(전환이 0이면 클릭 비중). 합계는 이 표의 실제값과 같고, 캠페인·소재 사이의 비율만 싱글원 집계를 따르는 추정치예요. 싱글원 전환·매출 자체는 Meta 픽셀 집계라 실제보다 크게 잡히는 경향이 있어요.</div></div>
+ <div class="note"><b>캠페인 이름을 누르면</b> 그 캠페인의 일별·시간별 추정 성과를 볼 수 있어요.<br><b>추정 방법</b> · QSM 주문에는 外部広告(유입 채널)만 남고 캠페인·소재 이름은 남지 않아요. 그래서 제품별 QSM 광고 주문(실제값)을 같은 제품 캠페인·소재들에 싱글원 구매전환 수 비중대로 나눴어요. 광고 매출(구매자결제금)도 같은 구매전환 수 비중으로 나눠요(전환이 0이면 클릭 비중). 합계는 이 표의 실제값과 같고, 캠페인·소재 사이의 비율만 싱글원 집계를 따르는 추정치예요. 싱글원 전환·매출 자체는 Meta 픽셀 집계라 실제보다 크게 잡히는 경향이 있어요.</div></div>
  <div class="card" id="insc"><h3>Claude 분석 · 알림 <small id="inst"></small></h3>
   <div id="memo"></div>
   <div class="ins" id="ins"></div>
@@ -187,7 +187,7 @@ function buildIx(){IX={q:{},cd:{},qh:{},ch:{},sn:new Set(D.snaps||[])};
  (D.qh||[]).forEach(r=>{IX.qh[r[0]+'|'+r[1]+'|'+r[2]]=r});
  (D.ch||[]).forEach(r=>{IX.ch[r[0]+'|'+r[1]+'|'+r[2]]=r})}
 function dayShare(d,p){const rows=IX.cd[d+'|'+p]||[],S=i=>rows.reduce((a,r)=>a+(+r[i]||0),0),sc=S(5),cc=S(4),co=S(6),ss=S(7),o={};
- rows.forEach(r=>{const wo=sc?r[5]/sc:cc?r[4]/cc:co?r[6]/co:0;o[r[1]]={wo,ws:ss?r[7]/ss:wo,r}});return o}
+ rows.forEach(r=>{const wo=sc?r[5]/sc:cc?r[4]/cc:co?r[6]/co:0;o[r[1]]={wo,ws:wo,r}});return o}
 function campDay(c,d){const p=pOf(c),sh=dayShare(d,p)[c],q=IX.q[d+'|'+p]||[];const r=sh?sh.r:[d,c,p,0,0,0,0,0];
  return {d,imp:+r[3]||0,clk:+r[4]||0,sc:+r[5]||0,cost:+r[6]||0,ss:+r[7]||0,eo:sh?(+q[5]||0)*sh.wo:0,es:sh?(+q[7]||0)*sh.ws:0,ep:sh?(+q[6]||0)*sh.ws:0}}
 function campSum(c,f,t){const o={imp:0,clk:0,sc:0,cost:0,ss:0,eo:0,es:0,ep:0};dates.filter(d=>d>=f&&d<=t).forEach(d=>{const x=campDay(c,d);for(const k in o)o[k]+=x[k]});return o}
@@ -215,7 +215,7 @@ function renderDetail(){
  renderHours(c,p);
  const CRo=creRows(R.f,R.t),CR=CRo.rows.filter(r=>r[0]===c);
  if(CR.length){const cs=campSum(c,CRo.f,CRo.t),sc=CR.reduce((a,r)=>a+r[6],0),cc=CR.reduce((a,r)=>a+r[5],0),ss=CR.reduce((a,r)=>a+r[7],0);
-  const items=CR.map(r=>{const wo=sc?r[6]/sc:cc?r[5]/cc:0,ws=ss?r[7]/ss:wo;return {r:[r[2],r[3],r[4],r[5],r[6],r[7]],eo:cs.eo*wo,es:cs.es*ws}});
+  const items=CR.map(r=>{const wo=sc?r[6]/sc:cc?r[5]/cc:0,ws=wo;return {r:[r[2],r[3],r[4],r[5],r[6],r[7]],eo:cs.eo*wo,es:cs.es*ws}});
   const S=i=>items.reduce((a,x)=>a+(+x.r[i]||0),0);
   TBL.dcr={first:'소재',items,lab:x=>`${soLink(x.r[0])} <span class="vd ${verdict(x)}">${verdict(x)}</span>${stTag(c+'|'+x.r[0])}`,tot:{r:['합계','',S(2),S(3),S(4),S(5)],eo:items.reduce((a,x)=>a+x.eo,0),es:items.reduce((a,x)=>a+x.es,0)}};stable('dcr');
   $('dcrn').textContent=`소재 기간: ${CRo.f} ~ ${CRo.t}${CRo.cum?' 누적':' (위에서 고른 기간)'}. 큐텐 실주문(추정) = 이 캠페인에 배분된 QSM 광고 주문(실제값 기반)을 소재별 싱글원 전환 비중으로 나눈 값이에요. 싱글원 전환은 싱글원이 직접 집계한 숫자예요. 표 제목을 누르면 정렬돼요.`}
@@ -226,7 +226,7 @@ function renderHours(c,p){
  const camps=CN().filter(x=>pOf(x)===p),ds=dayShare(d,p)[c]||{wo:0,ws:0},H=[];let snapN=0;
  for(let h=0;h<24;h++){const q=IX.qh[d+'|'+h+'|'+p]||[],ao=+q[5]||0,as=+q[6]||0,b=bucket(c,d,h);if(b)snapN++;
   let wo=ds.wo,ws=ds.ws;const all=camps.map(x=>bucket(x,d,h));if(all.every(Boolean)){const tc=all.reduce((a,v)=>a+v[2],0),ts=all.reduce((a,v)=>a+v[4],0),tk=all.reduce((a,v)=>a+v[1],0),i=camps.indexOf(c);
-   if(tc>0){wo=all[i][2]/tc;ws=ts>0?all[i][4]/ts:wo}else if(tk>0){wo=all[i][1]/tk;ws=wo}}
+   if(tc>0){wo=all[i][2]/tc;ws=wo}else if(tk>0){wo=all[i][1]/tk;ws=wo}}
   H.push({h,b,ao,as,eo:ao*wo,es:as*ws,to:+q[3]||0})}
  const blue='#1877F2',b2=css('--blue2');
  if(hc)hc.destroy();hc=(new Chart($('d2'),{data:{labels:H.map(x=>x.h+'시'),datasets:[{type:'bar',label:'추정 실주문',data:H.map(x=>+x.eo.toFixed(2)),backgroundColor:blue,borderRadius:3,yAxisID:'o'},{type:'line',label:'광고비',data:H.map(x=>x.b?x.b[3]:null),borderColor:b2,backgroundColor:b2,yAxisID:'y',tension:.3,pointRadius:2,spanGaps:false}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:k=>k.dataset.label+': '+(k.dataset.yAxisID==='y'?yen(k.parsed.y):k.parsed.y.toFixed(1)+'건')}}},scales:{o:{position:'left',ticks:{precision:0}},y:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>'¥'+v.toLocaleString()}}}}}));
@@ -428,7 +428,7 @@ function renderSets(){const el=$('setl');if(!el||!D.crd)return;
  const days=[...new Set(D.crd.map(r=>r[0]))].sort(),res=[];
  days.forEach(d=>{const dr=D.crd.filter(r=>r[0]===d);const o={d,cost:0,clk:0,imp:0,eo:0,es:0,sc:0,ss:0,has:0};
   [...new Set(dr.map(r=>r[3]))].forEach(p=>{const g=dr.filter(r=>r[3]===p),q=qsmBy(d,d,p),S=i=>g.reduce((a,r)=>a+(+r[i]||0),0),sc=S(6),cc=S(5),ss=S(7);
-   g.forEach(r=>{if(setOf(r[2])!==SETSEL)return;o.has=1;const wo=sc?div(r[6],sc):cc?div(r[5],cc):0,ws=ss?div(r[7],ss):wo;
+   g.forEach(r=>{if(setOf(r[2])!==SETSEL)return;o.has=1;const wo=sc?div(r[6],sc):cc?div(r[5],cc):0,ws=wo;
     o.cost+=+r[4]||0;o.clk+=+r[5]||0;o.imp+=+r[8]||0;o.sc+=+r[6]||0;o.ss+=+r[7]||0;o.eo+=q.ao*wo;o.es+=q.as*ws})});
   if(o.has&&(o.cost||o.clk))res.push(o)});
  const roas=x=>x.cost?x.es/x.cost:null,cpc=x=>x.clk?x.cost/x.clk:null;
@@ -467,7 +467,7 @@ function renderCamp(){
  $('cper').textContent=per+(C.live?'':' 기준 (캠페인 일별 데이터가 쌓이면 선택 기간을 따라가요)');
  const tc=C.rows.reduce((a,r)=>a+r[2],0);
  const est=(rows,f=C.f,t=C.t)=>{const out=rows.map(r=>({r,eo:0,es:0,ep:0}));P.forEach(p=>{const g=out.filter(x=>x.r[1]===p),q=qsmBy(f,t,p),sc=g.reduce((a,x)=>a+(+x.r[4]||0),0),ss=g.reduce((a,x)=>a+(+x.r[5]||0),0),cc=g.reduce((a,x)=>a+(+x.r[3]||0),0);
-  g.forEach(x=>{const wo=sc?div(x.r[4],sc):div(x.r[3],cc),ws=ss?div(x.r[5],ss):wo;x.eo=q.ao*wo;x.es=q.as*ws;x.ep=q.ap*ws})});return out};
+  g.forEach(x=>{const wo=sc?div(x.r[4],sc):div(x.r[3],cc),ws=wo;x.eo=q.ao*wo;x.es=q.as*ws;x.ep=q.ap*ws})});return out};
  const Eall=(C.live?C.rows.map(r=>{const s=campSum(r[0],C.f,C.t);return {r,eo:s.eo,es:s.es,ep:s.ep}}):est(C.rows)).sort((a,b)=>b.r[2]-a.r[2]);
  const CRo=creRows(C.f,C.t),CR=CRo.rows;
  const ERall=CR.length?est(CR.map(r=>[r[2],r[3],r[4],r[5],r[6],r[7],r[0],r[1],r[8],r[9],r[10],r[11]]),CRo.f,CRo.t).sort((a,b)=>b.r[2]-a.r[2]):[];
